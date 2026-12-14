@@ -23,7 +23,7 @@ trialReminderRun($pdo, $lang['common']['labels']['testServiceName'],
     static function (array $invoice, ?string $message, bool $invite) use ($lang): array {
         $keyboard = null;
         if ($invite) {
-            $button = ['text' => 'آره می‌خوام خرید کنم', 'callback_data' => 'offerextend_' . $invoice['id_invoice']];
+            $button = ['text' => $invoice['trial_texts']['buy'], 'callback_data' => 'offerextend_' . $invoice['id_invoice']];
             $keyboard = json_encode(['inline_keyboard' => [[$button]]]);
         } elseif ($message === null) {
             $message = str_replace('{username}', htmlspecialchars($invoice['username']), $lang['textbot']['testExpired']);
@@ -34,5 +34,10 @@ trialReminderRun($pdo, $lang['common']['labels']['testServiceName'],
     static function (array $invoice) use ($panel): bool {
         $result = $panel->RemoveUser($invoice['Service_location'], $invoice['username']);
         return ($result['status'] ?? '') === 'successful';
+    },
+    null,
+    static function (array $invoice): array {
+        $user = select('user', 'lang', 'id', $invoice['id_user'], 'select');
+        return languagechange(dirname(__DIR__), $user['lang'] ?? 'fa')['trialReminders'];
     }
 );

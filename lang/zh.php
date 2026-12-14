@@ -57,6 +57,42 @@ return [
                         'refunded' => '已退回钱包',
                 ],
         ],
+        'trialReminders' => [
+                'entry' => '🧪 试用结束后的购买邀请',
+                'expired' => '👋 账号 {username} 的试用期已结束。
+如果对服务满意，请选择套餐继续使用此账号。',
+                'limited' => '👋 账号 {username} 的试用流量已用完。
+如果对服务满意，请选择套餐继续使用此账号。',
+                'reminder' => '想继续使用账号 {username} 吗？
+选择套餐并付款即可重新激活此账号。',
+                'buy' => '是的，我要购买',
+                'discount' => '🎁 仅限续费 {username} 时减免 {percent}%。
+选择套餐后，在优惠码栏输入此码。',
+                'wallet' => '🎁 钱包充值 {amount} 土曼
+请在个人账户的礼品码页面输入此码。',
+                'coupon' => '您的专属一次性兑换码
+{code}
+有效期至德黑兰时间 {valid_until}',
+                'summary' => '{title} — {status}
+试用时间或流量用完时发送第 1 条消息。之后三天每天发送一条，购买后停止。
+🎁 {mode} | 第 {number} 条消息 | 有效期 {days} 天
+优惠 {percent}% 或钱包充值 {amount} 土曼
+主机器人单独发送一次性专属兑换码。关闭邀请后，新试用账号到期时将立即删除。',
+                'none' => '不发送兑换码',
+                'service' => '此账号续费优惠',
+                'balance' => '钱包充值',
+                'disable' => '关闭邀请',
+                'enable' => '开启邀请',
+                'send' => '消息序号',
+                'days' => '有效期',
+                'percent' => '优惠百分比',
+                'credit' => '充值金额',
+                'ask_send' => '请输入消息序号（1–4）。第 1 条在试用结束时发送。',
+                'ask_days' => '请输入有效天数（1–365）。',
+                'ask_percent' => '请输入续费优惠百分比（1–100）。',
+                'ask_credit' => '请输入钱包充值金额（1–100,000,000 土曼）。',
+                'invalid' => '请输入指定范围内的数字。',
+        ],
         'renewalOffers' => [
                 'delivery_report' => '📨 Telegram 已接受续费通知
 服务：{username}
@@ -4344,6 +4380,7 @@ f,n.n2',
                 'bottextPageLede' => '编辑所有机器人文本；修改后的文本保存在 lang/override',
                 'bottextLangLabel' => '语言',
                 'bottextGroups' => [
+                        'trialReminders' => '试用结束后的购买邀请',
                         'renewalOffers' => '续费优惠',
                         'bottext' => '机器人内文本编辑器',
                         'language' => '语言',

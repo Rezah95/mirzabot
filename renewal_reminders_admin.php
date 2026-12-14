@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/renewal_warnings_admin.php';
+require_once __DIR__ . '/trial_reminders.php';
 
 function renewalReminderMenu(PDO $pdo): array
 {
@@ -24,7 +25,7 @@ function renewalReminderMenu(PDO $pdo): array
     $t = $textbotlang['renewalOffers'];
     $text = strtr($t['hub'], ['{before}' => !empty($s['warning_enabled']) ? $t['on'] : $t['off'], '{after}' => $s['enabled'] ? $t['on'] : $t['off']]) . "\n\n" . $text;
     $keyboard = ['inline_keyboard' => [
-        [['text' => '🧪 دعوت به خرید بعد از تست', 'callback_data' => 'renewal_trial']],
+        [['text' => $textbotlang['trialReminders']['entry'], 'callback_data' => 'renewal_trial']],
         [['text' => $textbotlang['renewalOffers']['open'], 'callback_data' => 'renewal_offer_menu']],
         [['text' => (int) $s['enabled'] ? $t['after_disable'] : $t['after_enable'], 'callback_data' => 'renewal_enabled_' . ((int) $s['enabled'] ? '0' : '1')]],
         [['text' => 'فاصلهٔ ارسال (روز)', 'callback_data' => 'renewal_edit_interval_days'], ['text' => 'تعداد پیام‌ها', 'callback_data' => 'renewal_edit_max_sends']],
@@ -41,25 +42,28 @@ function renewalReminderMenu(PDO $pdo): array
 function trialReminderMenu(PDO $pdo): array
 {
     $s = renewalReminderSettings($pdo);
-    $modes = ['بدون کد', 'تخفیف همان سرویس', 'شارژ کیف پول'];
-    $mode = $modes[$s['trial_mode']];
-    $status = $s['trial_enabled'] ? 'فعال' : 'غیرفعال';
-    $credit = number_format($s['trial_credit']);
-    $text = "🧪 دعوت به خرید بعد از تست — $status\n"
-        . "پیام ۱ هنگام تشخیص پایان زمان یا حجم ارسال می‌شود. پیام‌های ۲ تا ۴ در سه روز بعد تا زمان خرید ارسال می‌شوند.\n"
-        . "🎁 $mode | پیام شمارهٔ {$s['trial_send']} | اعتبار {$s['trial_days']} روز\n"
-        . "تخفیف {$s['trial_percent']}٪ یا شارژ $credit تومان\n"
-        . "کد شخصی یک‌بارمصرف در پیام جداگانه در ربات اصلی ارسال می‌شود. با خاموش کردن دعوت، تست‌های جدید طبق روال قبلی حذف می‌شوند.";
-    $rows = [[['text' => $s['trial_enabled'] ? 'خاموش کردن دعوت' : 'فعال کردن دعوت',
+    global $textbotlang, $domainhosts;
+    $t = $textbotlang['trialReminders'];
+    $common = $textbotlang['renewalOffers'];
+    $modes = [$t['none'], $t['service'], $t['balance']];
+    $text = trialReminderText($t['summary'], [
+        '{title}' => $t['entry'], '{status}' => $s['trial_enabled'] ? $common['on'] : $common['off'],
+        '{mode}' => $modes[$s['trial_mode']], '{number}' => $s['trial_send'], '{days}' => $s['trial_days'],
+        '{percent}' => $s['trial_percent'], '{amount}' => number_format($s['trial_credit']),
+    ]);
+    $rows = [[['text' => $s['trial_enabled'] ? $t['disable'] : $t['enable'],
         'callback_data' => 'renewal_trial_enabled_' . (int) !$s['trial_enabled']]]];
     foreach ($modes as $key => $label) {
-        $rows[] = [['text' => ($mode === $label ? '✅ ' : '') . $label, 'callback_data' => 'renewal_trial_mode_' . $key]];
+        $rows[] = [['text' => ((int) $s['trial_mode'] === $key ? '✅ ' : '') . $label, 'callback_data' => 'renewal_trial_mode_' . $key]];
     }
-    $rows[] = [['text' => 'شماره پیام', 'callback_data' => 'renewal_edit_trial_send'],
-        ['text' => 'اعتبار کد', 'callback_data' => 'renewal_edit_trial_days']];
-    $rows[] = [['text' => 'درصد تخفیف', 'callback_data' => 'renewal_edit_trial_percent'],
-        ['text' => 'مبلغ شارژ', 'callback_data' => 'renewal_edit_trial_credit']];
-    $rows[] = [['text' => 'بازگشت', 'callback_data' => 'renewal_menu']];
+    $rows[] = [['text' => $t['send'], 'callback_data' => 'renewal_edit_trial_send'],
+        ['text' => $t['days'], 'callback_data' => 'renewal_edit_trial_days']];
+    $rows[] = [['text' => $t['percent'], 'callback_data' => 'renewal_edit_trial_percent'],
+        ['text' => $t['credit'], 'callback_data' => 'renewal_edit_trial_credit']];
+    if (!empty($domainhosts)) {
+        $rows[] = [['text' => $common['edit_web'], 'url' => 'https://' . rtrim($domainhosts, '/') . '/panel/bottext.php?group=trialReminders']];
+    }
+    $rows[] = [['text' => $common['back'], 'callback_data' => 'renewal_menu']];
     return [$text, json_encode(['inline_keyboard' => $rows])];
 }
 
@@ -73,7 +77,7 @@ function renewalReminderAdminHandle(string $datain, string $text, array $user): 
         return false;
     }
     if (!str_starts_with($datain, 'renewal_') && !$isInput) { return false; }
-    $back = json_encode(['inline_keyboard' => [[['text' => 'بازگشت به یادآوری تمدید', 'callback_data' => 'renewal_menu']]]]);
+    $back = json_encode(['inline_keyboard' => [[['text' => $textbotlang['renewalOffers']['back'], 'callback_data' => 'renewal_menu']]]]);
     try {
         $trial = $datain === 'renewal_trial' || str_starts_with($datain, 'renewal_trial_')
             || ($isInput && str_starts_with($user['step'], 'renewal_input_trial_'));
@@ -96,10 +100,10 @@ function renewalReminderAdminHandle(string $datain, string $text, array $user): 
         } elseif (str_starts_with($datain, 'renewal_edit_')) {
             $field = substr($datain, strlen('renewal_edit_'));
             $prompts = [
-                'trial_send' => 'شماره پیام را از ۱ تا ۴ بفرستید. پیام ۱ پایان تست است.',
-                'trial_days' => 'مدت اعتبار کد را به روز بفرستید (۱ تا ۳۶۵).',
-                'trial_percent' => 'درصد تخفیف تمدید همان تست را بفرستید (۱ تا ۱۰۰).',
-                'trial_credit' => 'مبلغ شارژ کیف پول را به تومان بفرستید (۱ تا ۱۰۰٬۰۰۰٬۰۰۰).',
+                'trial_send' => $textbotlang['trialReminders']['ask_send'],
+                'trial_days' => $textbotlang['trialReminders']['ask_days'],
+                'trial_percent' => $textbotlang['trialReminders']['ask_percent'],
+                'trial_credit' => $textbotlang['trialReminders']['ask_credit'],
                 'interval_days' => 'فاصلهٔ پیام‌ها را به روز بفرستید (۱ تا ۳۶۵). مثال: 3',
                 'max_sends' => 'حداکثر تعداد پیام برای هر دورهٔ انقضای سرویس را بفرستید (۱ تا ۳۰). مثال: 3',
                 'message_template' => "متن پیام را بفرستید (حداکثر ۲۵۰۰ نویسه، متن ساده).\nمتغیرها:\n{username} نام کاربری سرویس\n{service} نام محصول\n{days} روزهای گذشته از پایان سرویس\n{send_number} شمارهٔ پیام\n{discount} مشخصات کد تخفیف\nاگر متغیر تخفیف را نگذارید، در نوبت انتخابی مشخصات کد به انتهای پیام اضافه می‌شود.",
@@ -132,10 +136,10 @@ function renewalReminderAdminHandle(string $datain, string $text, array $user): 
         if ($datain === '') { sendmessage($from_id, $menuText, $keyboard, 'HTML'); }
         else { Editmessagetext($from_id, $message_id, $menuText, $keyboard); }
     } catch (InvalidArgumentException $e) {
-        sendmessage($from_id, $trial ? 'عدد را در محدودهٔ اعلام‌شده بفرستید.' : 'مقدار نامعتبر است. نوبت تخفیف باید کمتر یا مساوی تعداد پیام‌ها باشد؛ برای حذف تخفیف، نوبت را صفر کنید.', $back, 'HTML');
+        sendmessage($from_id, $trial ? $textbotlang['trialReminders']['invalid'] : 'مقدار نامعتبر است. نوبت تخفیف باید کمتر یا مساوی تعداد پیام‌ها باشد؛ برای حذف تخفیف، نوبت را صفر کنید.', $back, 'HTML');
     } catch (Throwable $e) {
         error_log('Reminder settings failed: ' . $e->getMessage());
-        sendmessage($from_id, 'ذخیره یا خواندن تنظیمات انجام نشد. وضعیت آپدیت دیتابیس و لاگ خطا را بررسی کنید.', $back, 'HTML');
+        sendmessage($from_id, $textbotlang['renewalOffers']['error'], $back, 'HTML');
     }
     return true;
 }

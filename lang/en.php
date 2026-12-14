@@ -57,6 +57,42 @@ Time: {time}',
                         'refunded' => 'Refunded to wallet',
                 ],
         ],
+        'trialReminders' => [
+                'entry' => '🧪 Trial purchase invitations',
+                'expired' => '👋 Your trial for {username} has ended.
+Happy with the service? Choose a plan to keep using this account.',
+                'limited' => '👋 You’ve used all the trial data for {username}.
+Happy with the service? Choose a plan to keep using this account.',
+                'reminder' => 'Still interested in {username}?
+Choose a plan and pay to reactivate your trial account.',
+                'buy' => 'Yes, I want to buy',
+                'discount' => '🎁 Get {percent}% off when you renew {username} only.
+Choose a plan and enter the code in the discount field.',
+                'wallet' => '🎁 Wallet credit of {amount} tomans
+Enter the code in the gift code section of your account.',
+                'coupon' => 'Your personal single-use code
+{code}
+Valid until {valid_until} Tehran time',
+                'summary' => '{title} — {status}
+Message 1 goes out when the trial time or data runs out. Messages 2–4 follow daily until purchase.
+🎁 {mode} | Message {number} | Valid for {days} days
+{percent}% off or {amount} tomans in wallet credit
+The main bot sends the personal single-use code separately. Turning invitations off restores immediate cleanup for new expired trials.',
+                'none' => 'No code',
+                'service' => 'Trial renewal discount',
+                'balance' => 'Wallet credit',
+                'disable' => 'Disable invitations',
+                'enable' => 'Enable invitations',
+                'send' => 'Message number',
+                'days' => 'Code validity',
+                'percent' => 'Discount percentage',
+                'credit' => 'Credit amount',
+                'ask_send' => 'Enter a message number from 1 to 4. Message 1 marks the end of the trial.',
+                'ask_days' => 'Enter the validity period in days (1–365).',
+                'ask_percent' => 'Enter the trial renewal discount percentage (1–100).',
+                'ask_credit' => 'Enter the wallet credit in tomans (1–100,000,000).',
+                'invalid' => 'Enter a number within the specified range.',
+        ],
         'renewalOffers' => [
                 'delivery_report' => '📨 Telegram accepted a renewal notification
 Service: {username}
@@ -4347,6 +4383,7 @@ We hope you had a good experience with the ease and speed of your service. If yo
                 'bottextPageLede' => 'Edit every bot text; changed texts are saved in lang/override',
                 'bottextLangLabel' => 'Language',
                 'bottextGroups' => [
+                        'trialReminders' => 'Trial purchase invitations',
                         'renewalOffers' => 'Renewal offers',
                         'bottext' => 'In-bot text editor',
                         'language' => 'Language',

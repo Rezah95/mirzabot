@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0-dev.4 — 2026-12-14 (prerelease)
+
+- Localize trial invitations, purchase buttons, separate coupon messages and trial admin settings in Persian, English, Russian and Chinese. Edit the new trial group in the web text editor. No additional schema changes.
+
 ## 0.11.0-dev.3 — 2026-12-14 (prerelease)
 
 - Invite trial users to renew the same account at expiry or quota exhaustion, then daily for three days until purchase. Keep expired trials available through the offer window.

@@ -2,10 +2,21 @@
 
 require_once __DIR__ . '/renewal_reminders.php';
 
+function trialReminderText(string $template, array $values): string
+{
+    $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $escaped = array_map($escape, $values);
+    foreach (['{username}', '{code}'] as $key) {
+        if (isset($escaped[$key])) { $escaped[$key] = '<code>' . $escaped[$key] . '</code>'; }
+    }
+    return strtr($escape($template), $escaped);
+}
+
 function trialIssueCoupon(PDO $pdo, array $settings, array $invoice, int $now): array
 {
     $until = $now + $settings['trial_days'] * 86400;
     $user = $invoice['id_user'];
+    $texts = $invoice['trial_texts'];
     $code = 'tr' . bin2hex(random_bytes(12));
     $pdo->beginTransaction();
     try {
@@ -16,19 +27,23 @@ function trialIssueCoupon(PDO $pdo, array $settings, array $invoice, int $now): 
             ], $invoice, $now);
             $coupon['codeDiscount'] = $code;
             $created = discountCreate($pdo, $coupon);
-            $name = htmlspecialchars($invoice['username'], ENT_QUOTES, 'UTF-8');
-            $label = "{$settings['trial_percent']}٪ تخفیف فقط برای تمدید <code>$name</code>\nبعد از انتخاب طرح، کد را در بخش تخفیف وارد کن.";
+            $label = trialReminderText($texts['discount'], [
+                '{percent}' => $settings['trial_percent'], '{username}' => $invoice['username'],
+            ]);
         } else {
             $created = discountCreateGift($pdo, $code, (int) $settings['trial_credit'], 1);
             if ($created) {
                 $pdo->prepare('UPDATE Discount SET target_user_id = ?, expires_at = ? WHERE code = ?')
                     ->execute([$user, $until, $code]);
             }
-            $amount = number_format($settings['trial_credit']);
-            $label = "$amount تومان اعتبار کیف پول\nکد را در بخش کد هدیه حساب کاربری وارد کن.";
+            $label = trialReminderText($texts['wallet'], ['{amount}' => number_format($settings['trial_credit'])]);
         }
         if (!$created) { throw new RuntimeException('Trial code collision'); }
-        $message = "🎁 $label\n\nکد اختصاصی یک‌بارمصرف\n<code>$code</code>\nمهلت استفاده تا " . date('Y/m/d H:i', $until) . ' به وقت تهران';
+        $template = $texts['coupon'];
+        if (!str_contains($template, '{code}')) { $template .= "\n{code}"; }
+        $message = $label . "\n\n" . trialReminderText($template, [
+            '{code}' => $code, '{valid_until}' => date('Y/m/d H:i', $until),
+        ]);
         $pdo->prepare('UPDATE trial_reminder_state SET coupon_code=?, coupon_until=?, coupon_text=?, coupon_pending=1 WHERE invoice_id=?')
             ->execute([$code, $until, $message, $invoice['id_invoice']]);
         $pdo->commit();
@@ -60,11 +75,8 @@ function trialNotify(PDO $pdo, array $s, array $invoice, string $reason, callabl
         return;
     }
     if (!$pending) {
-        $name = htmlspecialchars($invoice['username'], ENT_QUOTES, 'UTF-8');
-        $resource = $reason === 'limited' ? 'حجم' : 'زمان';
-        $message = $number === 1
-            ? "👋 $resource اکانت تست <code>$name</code> تموم شده.\nاگر از کیفیت سرویس راضی بودی، می‌تونی همین اکانت رو بخری و تمدید کنی."
-            : "یادآوری خرید اکانت تست <code>$name</code>\nاگر از سرویس راضی بودی، با انتخاب طرح و پرداخت، همین اکانت رو دوباره فعال کن.";
+        $template = $invoice['trial_texts'][$number === 1 ? $reason : 'reminder'];
+        $message = trialReminderText($template, ['{username}' => $invoice['username'], '{number}' => $number]);
         $reserve->execute([$next, $id]);
         $result = $send($invoice, $message, true);
         if (($result['error_code'] ?? 0) == 429) {
@@ -90,7 +102,7 @@ function trialNotify(PDO $pdo, array $s, array $invoice, string $reason, callabl
         ->execute([$result['result']['message_id'] ?? null, $result['error_code'] ?? null, $id]);
 }
 
-function trialReminderRun(PDO $pdo, string $testName, callable $read, callable $send, callable $remove, ?int $now = null): void
+function trialReminderRun(PDO $pdo, string $testName, callable $read, callable $send, callable $remove, ?int $now = null, ?callable $textsFor = null): void
 {
     $now ??= time();
     $settings = renewalReminderSettings($pdo);
@@ -132,6 +144,7 @@ function trialReminderRun(PDO $pdo, string $testName, callable $read, callable $
                 && ($panel['extendable'] ?? true);
             $deadline = ($invoice['ended_at'] ?? $now) + 4 * 86400;
             if ($enabled && $now < $deadline && ($invoice['original_owner'] ?? $invoice['id_user']) === $invoice['id_user']) {
+                $invoice['trial_texts'] = $textsFor ? $textsFor($invoice) : (require __DIR__ . '/lang/fa.php')['trialReminders'];
                 trialNotify($pdo, $settings, $invoice, $reason, $send, $now);
                 continue;
             }
