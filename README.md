@@ -472,7 +472,7 @@ sudo grep -E 'Tronado callback (mismatch|result)' /var/www/html/mirzaprobotconfi
 
 ### Location destination rules (0.10.0)
 
-Approved production release: `0.10.2` on `master`; development continues on `dev`.
+Approved production release `0.11.0` is on `master`. Development continues on `dev`.
 Admin panel → panel management → select panel → «مقصدهای مجاز تغییر لوکیشن».
 Select destination panels; each toggle saves immediately. ⛔ marks a destination whose location-change switch is off.
 Rules apply in the outgoing direction only. Select only normal panels for each normal source panel to prevent transfers to national/premium panels. Both source and destination must have location changes enabled. Hidden, inactive and audience-ineligible destinations are rejected, including stale callbacks.
@@ -480,7 +480,7 @@ Existing panels default to all enabled destinations (NULL); «هیچ مقصدی�
 
 ### Selected upstream fixes (0.10.1)
 
-The upstream fixes were approved in `0.10.1` from `v0.10.1-dev.1` and are included in production `0.10.2` on `master`. Development continues on `dev`. The `version` file is authoritative. This patch selectively ports approved fixes from upstream `mahdiMGF2/mirzabot` main `fea8178` (0.9.3), rather than merging its database redesign.
+The upstream fixes were approved in `0.10.1` from `v0.10.1-dev.1` and are included in production `0.11.0` on `master`. Development continues on `dev`. The `version` file is authoritative. This patch selectively ports approved fixes from upstream `mahdiMGF2/mirzabot` main `fea8178` (0.9.3), rather than merging its database redesign.
 
 - Unlimited purchases remain unlimited in the carry-over renewal mode; existing unlimited-to-finite renewal protection remains active.
 - XUI edits preserve client metadata; purchase Back returns to the previous step; child-bot renewal handles missing products.
@@ -491,7 +491,7 @@ No configuration or database migration is required. Validate with `php tests/ups
 
 ### Tronado net-TRX reconciliation (0.10.2)
 
-Approved production release `0.10.2` on `master`, promoted from the specifically approved `v0.10.1-dev.2` Tronado candidate (retargeted unchanged as `v0.10.2-dev.1` after the earlier release). Provider support clarified the contract for `wageFromBusinessPercentage=100`: compare the confirmed callback `TronAmount` with the first pending callback, not with the gross `TronAmount` requested at creation or `ActualTronAmount`.
+Release `0.10.2` was promoted from the specifically approved `v0.10.1-dev.2` Tronado candidate (retargeted unchanged as `v0.10.2-dev.1` after the earlier release). Provider support clarified the contract for `wageFromBusinessPercentage=100`: compare the confirmed callback `TronAmount` with the first pending callback, not with the gross `TronAmount` requested at creation or `ActualTronAmount`.
 
 The first authenticated status-20 callback is stored once in `Tronado_callback`; its wallet and positive TRX value must validate before storage. Status 30 grants the saved invoice value only when its wallet matches and its net TRX is at least the stored baseline. Comparison uses integer sun (six decimals); discounted Toman values are diagnostic only for this modern contract. Signature, order identity, durable acceptance and duplicate-delivery guards remain active.
 
@@ -500,9 +500,13 @@ Missing/invalid baselines and partial payments enter `review` and generate a loc
 The exact 23 PaymentIds confirmed manually compensated by the administrator are excluded from automatic delivery in both callback and cron paths. Replayed callbacks are acknowledged without another credit. This release does not alter historical wallet balances or replay old orders. No schema migration is required; the existing callback unique key preserves the baseline. Deploy and check a new real pending → confirmed payment before treating local tests as live verification.
 
 
-### پیشنهاد تمدید اختصاصی سرویس (0.11.0-dev.1، آزمایشی)
+## نسخهٔ پایدار 0.11.0
 
-نسخهٔ توسعه در فایل `version` روی `dev` است. آخرین نسخهٔ تأییدشدهٔ `master` همچنان `0.10.2` است.
+این نسخه بر پایهٔ `v0.11.0-dev.6` است. پیش از اجرای کرون‌ها، `table.php` را برای به‌روزرسانی پایگاه داده اجرا کنید. کدهای خودکار تمدید فقط برای کاربر و سرویس اولیه معتبرند.
+
+### پیشنهاد تمدید اختصاصی سرویس
+
+نسخهٔ توسعه در فایل `version` روی `dev` است. نسخهٔ پایدار روی `master` است.
 
 از مسیر **پنل ادمین ← مدیریت کاربران ← بخش ارسال پیام ← یادآوری و پیشنهاد تمدید** مدت اعتبار پیشنهاد پیش از اتمام و تخفیف یادآوری پس از اتمام را جداگانه تنظیم کنید. مهلت هر کد از زمان صدور محاسبه می‌شود. با دکمهٔ تمدید، منو در پیام جداگانه باز می‌شود و کاربر می‌تواند کد را از پیام اصلی کپی کند.
 
@@ -510,29 +514,29 @@ The exact 23 PaymentIds confirmed manually compensated by the administrator are 
 
 برای ارتقا، راه‌اندازی معمول پایگاه داده با `table.php` دو ایندکس جست‌وجوی کد را اضافه می‌کند. کرون جدید لازم نیست. سفارش‌های مستقیم جدید شناسهٔ سرویس و کد را در `service_other.value` نگه می‌دارند. سفارش‌های در انتظار نسخهٔ قبلی این اطلاعات را ندارند.
 
-### اصلاحات خرید، تمدید و پنل در 0.11.0-dev.2
+### اصلاحات خرید، تمدید و پنل
 
-در نسخهٔ آزمایشی `0.11.0-dev.2`، انتخاب طرح تمدید از تنظیم دسته‌بندی عمومی خرید پیروی می‌کند. در صورت فعال بودن دسته‌بندی مدت، کاربر ابتدا مدت و سپس دسته را انتخاب می‌کند. طرح‌های بدون دسته و گزینهٔ تمدید طرح فعلی هم در دسترس هستند. فاکتور سرویس تست پس از تأیید تمدید از پنل به طرح خریداری‌شده تبدیل می‌شود.
+انتخاب طرح تمدید از تنظیم دسته‌بندی عمومی خرید پیروی می‌کند. در صورت فعال بودن دسته‌بندی مدت، کاربر ابتدا مدت و سپس دسته را انتخاب می‌کند. طرح‌های بدون دسته و گزینهٔ تمدید طرح فعلی هم در دسترس هستند. فاکتور سرویس تست پس از تأیید تمدید از پنل به طرح خریداری‌شده تبدیل می‌شود.
 
 تغییر نام پنل از API به‌صورت هم‌زمان در رکورد پنل، فاکتورها و محصولات ثبت می‌شود. اختلال در دریافت اطلاعات از x-ui از نبود سرویس تفکیک می‌شود. پنجرهٔ تأیید خودکار رسید از پایان تأخیر تنظیم‌شده تا یک ساعت بعد است و می‌تواند رسیدهای در انتظار فعلی را هم شامل شود.
 
-این پنج اصلاح به مهاجرت اضافه نیاز ندارند. مرجع نسخه فایل `version` در `dev` است. نسخهٔ عملیاتی تأییدشدهٔ `master` همچنان `0.10.2` است.
+این پنج اصلاح به مهاجرت اضافه نیاز ندارند. مرجع نسخه فایل `version` در `dev` است. نسخهٔ پایدار روی `master` است.
 
-### دعوت به خرید بعد از تست در 0.11.0-dev.3
+### دعوت به خرید بعد از تست
 
-در نسخهٔ آزمایشی `dev` از منوی مدیریت پیشنهاد تمدید، «🧪 دعوت به خرید بعد از تست» را باز کنید. دعوت فعال است و ارسال کد در ابتدا خاموش است. در ربات اصلی یکی از گزینه‌های تخفیف درصدی همان سرویس یا شارژ کیف پول به تومان را انتخاب کنید. شماره پیام بین ۱ تا ۴ و اعتبار کد بین ۱ تا ۳۶۵ روز قابل تنظیم است. کد اختصاصی یک‌بارمصرف در پیامی جدا ارسال می‌شود. برای شارژ، کاربر کد را در بخش کد هدیه حسابش وارد می‌کند.
+از منوی مدیریت پیشنهاد تمدید، «🧪 دعوت به خرید بعد از تست» را باز کنید. دعوت فعال است و ارسال کد در ابتدا خاموش است. در ربات اصلی یکی از گزینه‌های تخفیف درصدی همان سرویس یا شارژ کیف پول به تومان را انتخاب کنید. شماره پیام بین ۱ تا ۴ و اعتبار کد بین ۱ تا ۳۶۵ روز قابل تنظیم است. کد اختصاصی یک‌بارمصرف در پیامی جدا ارسال می‌شود. برای شارژ، کاربر کد را در بخش کد هدیه حسابش وارد می‌کند.
 
 پیام ۱ هنگام تشخیص پایان حجم یا زمان، و سه دعوت بعدی در روزهای اول تا سوم ارسال می‌شوند. دکمهٔ خرید به انتخاب طرح و پرداخت همان فاکتور می‌رود. تمدید موفق یا خرید سرویس پولی جدید، دعوت‌ها را متوقف می‌کند. ربات نماینده فقط دعوت خرید را می‌فرستد. در پنل فاقد تمدید، مسیر قبلی خرید برقرار است.
 
-قبل از اجرا، با راه‌اندازی معمول `table.php` جدول `trial_reminder_state` و ستون‌های تنظیمات و کد هدیه را اضافه کنید. کرون موجود `configtest` هر دو دقیقه حداکثر ۳۰ تست را بررسی می‌کند. زمان ارسال به صف و پاسخ پنل بستگی دارد. حذف تست منقضی‌شده از روز چهارم و پس از پایان اعتبار کد و تعیین تکلیف پرداخت انجام می‌شود. نسخهٔ تأییدشدهٔ `master` همچنان `0.10.2` است.
+قبل از اجرا، با راه‌اندازی معمول `table.php` جدول `trial_reminder_state` و ستون‌های تنظیمات و کد هدیه را اضافه کنید. کرون موجود `configtest` هر دو دقیقه حداکثر ۳۰ تست را بررسی می‌کند. زمان ارسال به صف و پاسخ پنل بستگی دارد. حذف تست منقضی‌شده از روز چهارم و پس از پایان اعتبار کد و تعیین تکلیف پرداخت انجام می‌شود. نسخهٔ پایدار روی `master` است.
 
-### متن‌های دعوت بعد از تست در 0.11.0-dev.4
+### متن‌های دعوت بعد از تست
 
 در داشبورد وب ← متن‌های ربات ← «دعوت به خرید بعد از تست» زبان را انتخاب کنید. متن پیام‌ها، دکمه خرید و تنظیمات مدیر در گروه `trialReminders` فایل‌های `lang/fa.php`، `lang/en.php`، `lang/ru.php` و `lang/zh.php` قرار دارند. ویرایش‌های پنل در `lang/override/` ذخیره می‌شوند.
 
 در متن سادهٔ دعوت می‌توانید از `{username}` و `{number}`، در تخفیف از `{percent}` و `{username}` و در شارژ از `{amount}` استفاده کنید. در بخش `coupon`، `{code}` و `{valid_until}` برای کد و مهلت استفاده هستند. کد در پیام جداگانه می‌آید. این نسخه نسبت به نسخهٔ آزمایشی قبلی تغییر دیتابیس ندارد.
 
-### دعوت سه روز بعد از استارت در 0.11.0-dev.5
+### دعوت سه روز بعد از استارت
 
 پس از اجرای `table.php`، این گزینه در منوی مدیریت پیشنهاد تمدید به‌طور پیش‌فرض روشن است. در ربات اصلی، اگر اولین تعامل کاربر جدید در چت خصوصی `/start` باشد (از جمله لینک دعوت)، یک پیام برای ۷۲ ساعت بعد زمان‌بندی می‌شود. استارت مجدد زمان را عوض نمی‌کند و کاربران قدیمی به صف اضافه نمی‌شوند. کرون موجود `cronbot/configtest.php` هر دو دقیقه تا ۳۰ مورد را بررسی می‌کند.
 
@@ -540,7 +544,7 @@ The exact 23 PaymentIds confirmed manually compensated by the administrator are 
 
 در داشبورد وب ← متن‌های ربات ← «دعوت سه روز بعد از استارت» می‌توانید پیام و دکمه‌ها را تغییر دهید. گروه `startReminders` در چهار زبان پوشهٔ `lang/` تعریف شده است.
 
-### تحویل اکانت تست در 0.11.0-dev.6
+### تحویل اکانت تست
 
 در ربات اصلی، قالب «پیام بعد از دریافت اکانت تست» در `lang/` با کلید `textbot.afterText` قابل ویرایش است. برای سرویس‌های اشتراکی، متغیرهای `{username}`، `{name_service}`، `{location}`، `{day}` (ساعت)، `{volume}` (مگابایت) و `{config}` را نگه دارید. به‌جای `{config}` می‌توان از `{links}` یا `{links2}` استفاده کرد. اگر قالب سفارشی ناقص باشد، ربات هنگام ارسال از قالب کامل زبان کاربر استفاده می‌کند. متن ذخیره‌شده تغییر نمی‌کند.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 — 2026-12-14
+
+- **Breaking change** Automatic renewal coupons, including existing codes, require the original user and invoice. Manual discounts retain their rules. Renewal preserves the offer message and records the selected service and coupon for direct payment.
+- Restore complete trial details and subscription QR delivery. Invite users to renew at trial expiry or quota exhaustion and for three days afterward, with optional separate expiring discounts or wallet gifts. New users without a trial or purchase get one invitation after 72 hours. Messages are editable in four languages.
+- Convert renewed trials to paid plans and fix category navigation, delayed receipt processing, x-ui lookups and panel renames.
+- **Upgrade** Run `table.php` before cron to add coupon indexes, gift restrictions, reminder settings and trial and start reminder state tables. No new cron jobs are required.
+
 ## 0.11.0-dev.6 — 2026-12-14 (prerelease)
 
 - Restore trial account details, connection links and renewal guidance in the main bot when an incomplete saved caption replaces the default. Preserve complete templates and panel delivery settings. Keep individual configs out of subscription QR codes. No database migration or breaking changes.
