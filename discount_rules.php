@@ -59,9 +59,38 @@ function discountCodeRow(PDO $pdo, string $code, bool $lock = false): ?array
     return count($rows) === 1 ? $rows[0] : null;
 }
 
-function discountIsEligible(PDO $pdo, array $row, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $excludeInvoice = null): bool
+// Each sender saves the invoice and the coupon together, including offers issued before this upgrade.
+function discountMatchesRenewal(PDO $pdo, array $row, string $invoiceId, string $userId): bool
+{
+    if (empty($row['target_user_id']) || !preg_match('/^rn[0-9a-f]{24}$/iD', $row['codeDiscount'])) { return true; }
+    if ($invoiceId === '' || (string) $row['target_user_id'] !== $userId) { return false; }
+    $stmt = $pdo->prepare('SELECT invoice_id FROM renewal_warning_state WHERE coupon_code = ? AND user_id = ?
+        UNION ALL SELECT invoice_id FROM renewal_reminder_state WHERE coupon_code = ? AND user_id = ?');
+    $stmt->execute([$row['codeDiscount'], $userId, $row['codeDiscount'], $userId]);
+    return $stmt->fetchAll(PDO::FETCH_COLUMN) === [$invoiceId];
+}
+
+// Keep redemption history. A failed cleanup must never turn a successful panel operation into a refund.
+function discountRemoveRenewal(PDO $pdo, ?string $redeemId = null): void
+{
+    try {
+        $where = $redeemId === null
+            ? 'd.time > 0 AND d.time <= UNIX_TIMESTAMP()'
+            : 'd.usedDiscount > 0 AND EXISTS (SELECT 1 FROM Giftcodeconsumed g
+                WHERE g.redeem_id = ? AND g.code = d.codeDiscount AND g.id_user = d.target_user_id)';
+        $stmt = $pdo->prepare("DELETE d FROM DiscountSell d WHERE d.target_user_id IS NOT NULL
+            AND d.type = 'extend' AND d.codeDiscount REGEXP '^rn[0-9a-f]{24}$' AND $where");
+        $stmt->execute($redeemId === null ? [] : [$redeemId]);
+        if ($stmt->rowCount() && function_exists('clearSelectCache')) { clearSelectCache('DiscountSell'); }
+    } catch (Throwable $e) {
+        error_log('Renewal coupon cleanup failed: ' . get_class($e));
+    }
+}
+
+function discountIsEligible(PDO $pdo, array $row, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $invoiceId = null): bool
 {
     if (!in_array($purpose, ['buy', 'extend'], true)
+        || ($purpose === 'extend' && $invoiceId !== null && !discountMatchesRenewal($pdo, $row, $invoiceId, $userId))
         || !in_array($row['agent'], ['allusers', $agent], true)
         || !in_array($row['code_panel'], ['/all', $panelCode], true)
         || !in_array($row['code_product'], ['all', $productCode], true)
@@ -88,7 +117,7 @@ function discountIsEligible(PDO $pdo, array $row, string $userId, string $agent,
     }
     if ((int) $row['usefirst'] === 1) {
         $stmt = $pdo->prepare("SELECT 1 FROM invoice WHERE id_user = ? AND id_invoice <> ? AND name_product <> ? AND Status IN ('active', 'end_of_time', 'end_of_volume', 'sendedwarn', 'send_on_hold') LIMIT 1");
-        $stmt->execute([$userId, $excludeInvoice ?? '', $testName]);
+        $stmt->execute([$userId, $purpose === 'buy' ? ($invoiceId ?? '') : '', $testName]);
         if ($stmt->fetchColumn() !== false) {
             return false;
         }
@@ -96,13 +125,14 @@ function discountIsEligible(PDO $pdo, array $row, string $userId, string $agent,
     return true;
 }
 
-function discountPreview(PDO $pdo, string $code, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $excludeInvoice = null): ?array
+function discountPreview(PDO $pdo, string $code, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $invoiceId = null): ?array
 {
     $row = discountCodeRow($pdo, $code);
-    return $row && discountIsEligible($pdo, $row, $userId, $agent, $panelCode, $productCode, $purpose, $testName, $excludeInvoice) ? $row : null;
+    if ($purpose === 'extend') { $invoiceId ??= ''; }
+    return $row && discountIsEligible($pdo, $row, $userId, $agent, $panelCode, $productCode, $purpose, $testName, $invoiceId) ? $row : null;
 }
 
-function discountConsume(PDO $pdo, string $redeemId, string $code, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $excludeInvoice = null, ?callable $charge = null, bool $allowExisting = false): bool
+function discountConsume(PDO $pdo, string $redeemId, string $code, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $invoiceId = null, ?callable $charge = null, bool $allowExisting = false): bool
 {
     discountEnsureRedemptionSchema($pdo);
     if (!preg_match('/^[a-f0-9]{32}$/', $redeemId)) {
@@ -119,10 +149,13 @@ function discountConsume(PDO $pdo, string $redeemId, string $code, string $userI
         $existing->execute([$redeemId]);
         $existingRow = $existing->fetch(PDO::FETCH_ASSOC);
         if ($existingRow) {
+            $matches = $allowExisting && $existingRow['code'] === $row['codeDiscount']
+                && (string) $existingRow['id_user'] === $userId
+                && ($purpose !== 'extend' || discountMatchesRenewal($pdo, $row, (string) $invoiceId, $userId));
             $pdo->commit();
-            return $allowExisting && $existingRow['code'] === $code && (string) $existingRow['id_user'] === $userId;
+            return $matches;
         }
-        if (!discountIsEligible($pdo, $row, $userId, $agent, $panelCode, $productCode, $purpose, $testName, $excludeInvoice)) {
+        if (!discountIsEligible($pdo, $row, $userId, $agent, $panelCode, $productCode, $purpose, $testName, $invoiceId)) {
             $pdo->rollBack();
             return false;
         }

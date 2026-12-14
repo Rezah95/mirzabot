@@ -391,7 +391,7 @@ Admin path: **پنل ادمین → مدیریت کاربران → بخش ار�
 
 Offers are disabled by default on installation and upgrade. The preset sends a personal 10% renewal coupon at **at most 3 days remaining** or **at most 5 GiB remaining**, with a seven-day validity. The existing service-monitor cron checks fresh panel data during its normal scan; processing capacity and panel availability determine when an eligible service is checked. Unlimited, unstarted, exhausted and expired services are excluded where applicable. Each condition sends once per observed expiry/quota cycle; successful paid renewal history also rearms unlimited-time services whose quota stays unchanged.
 
-Messages show the service, remaining time/data, a copyable coupon and a renewal button. Coupons are single-use and restricted to the recipient's renewals, **not to one invoice/service**. Each threshold has its own coupon. Rate limits retry with the saved code; ambiguous deliveries are held for review rather than automatically replayed. The admin menu displays successful sends and delivery problems.
+Messages show the service, remaining time/data, a copyable coupon and a renewal button. From 0.11.0-dev.1 each single-use coupon belongs to the recipient and the exact service named in the offer. Each threshold has its own coupon. Rate limits retry with the saved code; ambiguous deliveries are held for review rather than automatically replayed. The admin menu displays successful sends and delivery problems.
 
 Edit all new message templates in **Web dashboard → Bot texts → Renewal offers** (Persian: **داشبورد وب → متن‌های ربات → پیشنهاد تمدید**), or use the direct editor button in the offer settings. Defaults live under `renewalOffers` in all four `lang/*.php` files and runtime overrides use the existing `lang/override` path. Supported fields: `{username}`, `{service}`, `{days}`, `{remaining_gb}`, `{percent}`, `{code}`, `{valid_until}`. Preserve these fields when customizing templates; HTML-like user values are escaped and the code is rendered as a copyable code span.
 
@@ -498,3 +498,14 @@ The first authenticated status-20 callback is stored once in `Tronado_callback`;
 Missing/invalid baselines and partial payments enter `review` and generate a localized report through the existing report channel/outbox. There is no proportional automatic credit. A later status-20 event does not automatically release a reviewed payment. The delivery worker rechecks evidence for old queued orders. Inspect through gateway settings → callback/order diagnostics or `php tools/tronado_diagnose.php --payment-id <PaymentId>`; inspection does not settle orders.
 
 The exact 23 PaymentIds confirmed manually compensated by the administrator are excluded from automatic delivery in both callback and cron paths. Replayed callbacks are acknowledged without another credit. This release does not alter historical wallet balances or replay old orders. No schema migration is required; the existing callback unique key preserves the baseline. Deploy and check a new real pending → confirmed payment before treating local tests as live verification.
+
+
+### پیشنهاد تمدید اختصاصی سرویس (0.11.0-dev.1، آزمایشی)
+
+نسخهٔ توسعه در فایل `version` روی `dev` است. آخرین نسخهٔ تأییدشدهٔ `master` همچنان `0.10.2` است.
+
+از مسیر **پنل ادمین ← مدیریت کاربران ← بخش ارسال پیام ← یادآوری و پیشنهاد تمدید** مدت اعتبار پیشنهاد پیش از اتمام و تخفیف یادآوری پس از اتمام را جداگانه تنظیم کنید. مهلت هر کد از زمان صدور محاسبه می‌شود. با دکمهٔ تمدید، منو در پیام جداگانه باز می‌شود و کاربر می‌تواند کد را از پیام اصلی کپی کند.
+
+کد خودکار فقط برای صاحب همان `id_invoice` معتبر است. کدهای قبلی هم با رکورد هشدار یا یادآوری تطبیق داده می‌شوند. اگر ارتباط یکتا پیدا نشود، کد پذیرفته نمی‌شود. بعد از تمدید موفق، کد از `DiscountSell` حذف و سابقه در `Giftcodeconsumed` حفظ می‌شود. با شکست تمدید و بازگشت وجه، کد تا زمان انقضا قابل استفاده است. انقضا فوری است و کرون موجود `renewal_reminders` هر پنج دقیقه کدهای منقضی را حتی با یادآوری غیرفعال پاک می‌کند. حذف کد از بانک اطلاعاتی پیام تلگرام را پاک نمی‌کند.
+
+برای ارتقا، راه‌اندازی معمول پایگاه داده با `table.php` دو ایندکس جست‌وجوی کد را اضافه می‌کند. کرون جدید لازم نیست. سفارش‌های مستقیم جدید شناسهٔ سرویس و کد را در `service_other.value` نگه می‌دارند. سفارش‌های در انتظار نسخهٔ قبلی این اطلاعات را ندارند.

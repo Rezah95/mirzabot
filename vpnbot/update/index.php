@@ -1577,7 +1577,9 @@ $output
         }
     }
     Editmessagetext($from_id, $message_id, $textinfo, $keyboardsetting);
-} elseif (preg_match('/extend_(\w+)/', $datain, $dataget)) {
+} elseif (preg_match('/^(?:offer)?extend_(\w+)$/D', $datain, $dataget)) {
+    $fromOffer = str_starts_with($datain, 'offerextend_')
+        || preg_match('/\brn[0-9a-f]{24}\b/i', $text_inline ?? '');
     $id_invoice = $dataget[1];
     savedata("clear", "id_invoice", $id_invoice);
     $stmt = $pdo->prepare("SELECT * FROM invoice WHERE id_invoice = ? AND id_user = ? AND bottype = ?");
@@ -1602,7 +1604,7 @@ $output
         return;
     }
     savedata("save", "name_panel", $nameloc['Service_location']);
-    deletemessage($from_id, $message_id);
+    if (!$fromOffer) { deletemessage($from_id, $message_id); }
     $marzban_list_get = select("marzban_panel", "*", "name_panel", $nameloc['Service_location'], "select");
     $query = "SELECT * FROM product WHERE (Location = '{$nameloc['Service_location']}' OR Location = '/all')AND agent= '{$userbot['agent']}' ORDER BY display_order, id";
     $stmt = $pdo->prepare($query);

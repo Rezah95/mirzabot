@@ -84,7 +84,7 @@ Open “Before-expiry offers” to enable 10% off at 3 days or 5 GB remaining.',
                 'coupon' => '🎁 Enjoy {percent}% off a renewal.
 Your code: {code}
 Valid until: {valid_until}
-Personal, single-use and for service renewals only. Enter the code when renewing.',
+Only you can use this code, once, to renew this service. Enter it during renewal.',
                 'title' => '🎁 Before-expiry renewal offers',
                 'on' => '✅ Enabled',
                 'off' => '❌ Disabled',
@@ -95,7 +95,7 @@ Data warning: {gb} GB remaining
 Discount: {percent}% | Code validity: {valid_days} days
 
 Each condition sends once per expiry/quota cycle. Set a threshold to zero to disable it.
-Codes are personal, single-use and valid for this customer’s service renewals.
+Each code is valid once for the recipient and the specified service.
 After-expiry reminders have separate settings.',
                 'open' => '🎁 Before-expiry offers',
                 'enable' => 'Enable offers',

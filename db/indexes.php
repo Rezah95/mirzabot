@@ -9,6 +9,8 @@ return [
     ['invoice', 'idx_invoice_location', '`Service_location`(150)'],
     ['Giftcodeconsumed', 'uniq_gift_redeem_id', '`redeem_id`', true],
     ['Giftcodeconsumed', 'idx_gift_user_code', '`id_user`(100), `code`(40)'],
+    ['renewal_warning_state', 'idx_warning_coupon', '`coupon_code`'],
+    ['renewal_reminder_state', 'idx_reminder_coupon', '`coupon_code`'],
     ['DiscountSell', 'idx_discount_sell_code', '`codeDiscount`(40)'],
     ['Discount', 'idx_discount_gift_code', '`code`(40)'],
     ['invoice', 'idx_invoice_id_payment', '`id_payment`'],

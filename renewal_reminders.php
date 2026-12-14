@@ -99,7 +99,7 @@ function renewalReminderRender(array $settings, array $invoice, int $number, int
     $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $discount = $coupon ? "🎁 کد تخفیف اختصاصی تمدید: <code>" . $escape($coupon['codeDiscount']) . "</code>\n"
         . 'تخفیف: ' . $escape(discountValueLabel($coupon)) . "\n"
-        . 'اعتبار کد: ' . $escape(date('Y/m/d H:i', (int) $coupon['time'])) . "\nفقط برای شما، یک‌بارمصرف." : '';
+        . 'اعتبار کد: ' . $escape(date('Y/m/d H:i', (int) $coupon['time'])) . "\nفقط برای شما و تمدید همین سرویس، یک‌بارمصرف." : '';
     $template = $settings['message_template'];
     if ($coupon && !str_contains($template, '{discount}')) { $template .= "\n\n{discount}"; }
     return strtr($escape($template), [
@@ -126,8 +126,9 @@ function renewalReminderCoupon(PDO $pdo, array $settings, array $invoice, array 
     if ((int) $settings['discount_send'] === 0 || $number !== (int) $settings['discount_send']) { return null; }
     if ($state['coupon_code'] !== null) {
         $coupon = discountCodeRow($pdo, $state['coupon_code']);
-        if (!$coupon) { throw new RuntimeException('Reminder discount was removed'); }
-        return $coupon;
+        if ($coupon && (int) $coupon['time'] > $now) { return $coupon; }
+        // Only retry an unsent occurrence after Telegram explicitly rate-limited it.
+        if ((int) ($state['delivery_error_code'] ?? 0) !== 429) { return null; }
     }
     $coupon = renewalReminderCouponData($settings, $invoice, $now);
     $pdo->beginTransaction();

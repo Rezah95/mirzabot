@@ -74,7 +74,7 @@ class ServiceMonitor
                     $offerLang = languagechange(dirname(__DIR__), $data['user']['lang'] ?? 'fa');
                     $offerKinds = renewalWarningNotify($this->pdo, renewalReminderSettings($this->pdo), $data['invoice'], $data['user'], $data['userData'],
                         function (array $invoice, string $message) use ($offerLang): array {
-                            $keyboard = json_encode(['inline_keyboard' => [[['text' => $offerLang['renewalOffers']['renew'], 'callback_data' => 'extend_' . $invoice['id_invoice']]]]]);
+                            $keyboard = json_encode(['inline_keyboard' => [[['text' => $offerLang['renewalOffers']['renew'], 'callback_data' => 'offerextend_' . $invoice['id_invoice']]]]]);
                             return sendmessage($invoice['id_user'], $message, $keyboard, 'HTML', $invoice['bottype'] ?: null);
                         }, $offerLang, null, 'renewalDeliveryReport');
                 } catch (Throwable $e) {

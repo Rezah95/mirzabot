@@ -1479,7 +1479,9 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     } else {
         Editmessagetext($from_id, $message_id, $textbotlang['users']['status']['disabledconfig'], $bakinfos);
     }
-} elseif (preg_match('/extend_(\w+)/', $datain, $dataget)) {
+} elseif (preg_match('/^(?:offer)?extend_(\w+)$/D', $datain, $dataget)) {
+    $fromOffer = str_starts_with($datain, 'offerextend_')
+        || preg_match('/\brn[0-9a-f]{24}\b/i', $text_inline ?? '');
     $id_invoice = $dataget[1];
     $nameloc = select("invoice", "*", "id_invoice", $id_invoice, "select");
     if ($nameloc == false || !invoiceBelongsToUser($nameloc, $from_id)) {
@@ -1516,14 +1518,14 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     if ($product == 0) {
         $textcustom = sprintf($textbotlang['users']['sell']['customVolumePrompt'], $custompricevalue, $mainvolume, $maxvolume);
         sendmessage($from_id, $textcustom, $backuser, 'html');
-        deletemessage($from_id, $message_id);
+        if (!$fromOffer) { deletemessage($from_id, $message_id); }
         step('gettimecustomvolomforextend', $from_id);
         return;
     }
     if ($nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnVolume'] || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnService']) {
         $textcustom = sprintf($textbotlang['users']['sell']['customVolumePrompt2'], $custompricevalue, $mainvolume, $maxvolume);
         sendmessage($from_id, $textcustom, $backuser, 'html');
-        deletemessage($from_id, $message_id);
+        if (!$fromOffer) { deletemessage($from_id, $message_id); }
         step('gettimecustomvolomforextend', $from_id);
         return;
     }
@@ -1561,10 +1563,18 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         ];
 
         $json_list_product_lists = json_encode($productextend);
-        Editmessagetext($from_id, $message_id, $textbotlang['users']['extend']['selectservice'], $json_list_product_lists);
+        if ($fromOffer) {
+            sendmessage($from_id, $textbotlang['users']['extend']['selectservice'], $json_list_product_lists, 'HTML');
+        } else {
+            Editmessagetext($from_id, $message_id, $textbotlang['users']['extend']['selectservice'], $json_list_product_lists);
+        }
     } else {
         $monthkeyboard = keyboardTimeCategory($nameloc['Service_location'], $user['agent'], "productextendmonths_", "product_$id_invoice", false, true);
-        Editmessagetext($from_id, $message_id, $textbotlang['users']['sell']['selectDuration'], $monthkeyboard);
+        if ($fromOffer) {
+            sendmessage($from_id, $textbotlang['users']['sell']['selectDuration'], $monthkeyboard, 'HTML');
+        } else {
+            Editmessagetext($from_id, $message_id, $textbotlang['users']['sell']['selectDuration'], $monthkeyboard);
+        }
     }
 } elseif ($user['step'] == "gettimecustomvolomforextend") {
     $userdate = json_decode($user['Processing_value'], true);
@@ -1734,11 +1744,11 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
 } elseif ($user['step'] == "getcodesellDiscountextend") {
     $userdate = json_decode($user['Processing_value'], true);
     $nameloc = select("invoice", "*", "id_invoice", $userdate['id_invoice'], "select");
-    $marzban_list_get = select("marzban_panel", "*", "name_panel", $nameloc['Service_location'], "select");
-    if (!rowExists("DiscountSell", "codeDiscount", $text)) {
+    if (!invoiceBelongsToUser($nameloc, $from_id) || !rowExists("DiscountSell", "codeDiscount", $text)) {
         sendmessage($from_id, $textbotlang['users']['Discount']['notcode'], $backuser, 'HTML');
         return;
     }
+    $marzban_list_get = select("marzban_panel", "*", "name_panel", $nameloc['Service_location'], "select");
     $stmt = $pdo->prepare("SELECT * FROM DiscountSell WHERE (code_product = :code_product OR code_product = 'all') AND (code_panel = :code_panel OR code_panel = '/all') AND codeDiscount = :codeDiscount AND (agent = :agent OR agent = 'allusers') AND (type = 'all' OR type = 'extend')");
     $stmt->bindParam(':code_product', $userdate['code_product'], PDO::PARAM_STR);
     $stmt->bindParam(':code_panel', $marzban_list_get['code_panel'], PDO::PARAM_STR);
@@ -1747,7 +1757,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $stmt->execute();
     $SellDiscountlimit = $stmt->fetch(PDO::FETCH_ASSOC);
     $SellDiscountlimit = $SellDiscountlimit
-        ? discountPreview($pdo, (string) $text, (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $userdate['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'])
+        ? discountPreview($pdo, (string) $text, (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $userdate['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice'])
         : null;
     if ($SellDiscountlimit === null) {
         sendmessage($from_id, $textbotlang['users']['Discount']['invalidCode'], null, 'HTML');
@@ -1824,7 +1834,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $userdata = json_decode($user['Processing_value'], true);
     $id_invoice = $userdata['id_invoice'];
     $nameloc = select("invoice", "*", "id_invoice", $id_invoice, "select");
-    if ($nameloc == false) {
+    if (!$nameloc || (string) $nameloc['id_user'] !== (string) $from_id) {
         sendmessage($from_id, $textbotlang['users']['extend']['error'], null, 'HTML');
         return;
     }
@@ -1860,7 +1870,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         return;
     }
     if ($datain == "confirmserdiscount") {
-        $discountRow = discountPreview($pdo, (string) ($partsdic[1] ?? ''), (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName']);
+        $discountRow = discountPreview($pdo, (string) ($partsdic[1] ?? ''), (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice']);
         $discountedPrice = $discountRow ? discountPrice($discountRow, (float) $prodcut['price_product']) : null;
         if ($discountRow === null || !isset($partsdic[2]) || !is_numeric($partsdic[2]) || (float) $partsdic[2] != $discountedPrice) {
             sendmessage($from_id, $textbotlang['users']['Discount']['notAllowed'], null, 'HTML');
@@ -1896,6 +1906,8 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             cancelPendingGatewayOrders($from_id);
             $stmt = $pdo->prepare("INSERT INTO service_other (id_user, username, value, type, time, price, status, output, payable_amount) VALUES (?, ?, ?, ?, ?, ?, 'unpaid', '', ?)");
             $stmt->execute([$from_id, $nameloc['username'], json_encode([
+                'renewal_invoice' => $nameloc['id_invoice'],
+                'renewal_coupon' => $datain === 'confirmserdiscount' ? $partsdic[1] : null,
                 "volumebuy" => $prodcut['Volume_constraint'],
                 "Service_time" => $prodcut['Service_time'],
                 "oldvolume" => $DataUserOut['data_limit'],
@@ -1925,7 +1937,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     if ($datain == 'confirmserdiscount') {
         $discountRedeemId = substr(hash('sha256', 'wallet-renew:' . $id_invoice . ':' . $message_id . ':' . $partsdic[1]), 0, 32);
         try {
-            $balanceDeducted = discountConsume($pdo, $discountRedeemId, $partsdic[1], (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], null, static fn() => deductBalance($user, $pricelastextend));
+            $balanceDeducted = discountConsume($pdo, $discountRedeemId, $partsdic[1], (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice'], static fn() => deductBalance($user, $pricelastextend));
         } catch (Throwable $e) {
             error_log('Discount renewal failed: ' . $e->getMessage());
             $balanceDeducted = false;
@@ -1972,6 +1984,9 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             ]);
         }
         return;
+    }
+    if ($discountRedeemId !== null) {
+        discountRemoveRenewal($pdo, $discountRedeemId);
     }
     if ($cashbackextend) {
         sendmessage($from_id, sprintf($textbotlang['users']['extend']['giftCharged'], $cashbackextend), null, 'HTML');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0-dev.1 — 2026-12-14 (prerelease)
+
+- Breaking change for automatic renewal offers. Existing and new coupons require the original user and invoice for time, volume and post-expiry reminders. Manual discounts retain their rules.
+- Preserve the Telegram offer while opening renewal options separately. Save the invoice and coupon on new direct renewal orders.
+- Remove redeemed coupons after panel success, retain redemption history and release failed claims. The five-minute reminder job removes expired coupons even when reminders are disabled.
+- Run the usual database bootstrap for two coupon lookup indexes. Existing warning and reminder records establish ownership. No new job is required.
+
 ## 0.10.2 — 2026-11-17
 
 - Promote the approved v0.10.1-dev.2 Tronado fix (18fb325), retargeted without functional changes as v0.10.2-dev.1 after the 0.10.1 release.

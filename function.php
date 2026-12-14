@@ -1181,7 +1181,6 @@ function DirectPayment($order_id, $image = 'images.jpg')
     $Balance_id = select("user", "*", "id", $Payment_report['id_user'], "select");
     $directDiscountParts = explode('_', (string) ($Balance_id['Processing_value_four'] ?? ''));
     $directDiscountCode = ($directDiscountParts[0] ?? '') === 'dis' ? ($directDiscountParts[1] ?? null) : null;
-    $directDiscountRedeemId = $directDiscountCode ? substr(hash('sha256', 'payment:' . $order_id), 0, 32) : null;
     $linkedOrder = paymentOrder($Payment_report['id_order']);
     $get_invoice = $linkedOrder['invoice'];
     $service_order = $linkedOrder['service'];
@@ -1200,8 +1199,21 @@ function DirectPayment($order_id, $image = 'images.jpg')
         $orderType = $service_order['type'];
         $orderPrice = intval($service_order['price']);
         $serviceParams = json_decode($service_order['value'] ?? '', true) ?: [];
-        $nameloc = select("invoice", "*", "username", $service_order['username'], "select");
+        if ($orderType === 'extend_user' && isset($serviceParams['renewal_invoice'])) {
+            $nameloc = select('invoice', '*', 'id_invoice', $serviceParams['renewal_invoice'], 'select');
+            $directDiscountCode = $serviceParams['renewal_coupon'] ?? null;
+        } else {
+            $nameloc = select("invoice", "*", "username", $service_order['username'], "select");
+        }
+        if ($orderType === 'extend_user' && (!$nameloc || (string) $nameloc['id_user'] !== (string) $Balance_id['id']
+            || $nameloc['username'] !== $service_order['username'])) {
+            addBalance($Balance_id['id'], (int) $Payment_report['price']);
+            update('service_other', 'status', 'failed', 'id', $service_order['id']);
+            markPaymentFulfillment($order_id, 'refunded');
+            return false;
+        }
     }
+    $directDiscountRedeemId = $directDiscountCode ? substr(hash('sha256', 'payment:' . $order_id), 0, 32) : null;
     if ($orderType != "topup") {
         $paidAmount = intval($Payment_report['price']);
         $walletPortion = max(0, $orderPrice - $paidAmount);
@@ -1462,7 +1474,7 @@ function DirectPayment($order_id, $image = 'images.jpg')
             update("invoice", "price_product", $prodcut['price_product'], "id_invoice", $nameloc['id_invoice']);
         }
         if ($directDiscountCode !== null) {
-            $claimed = discountConsume($pdo, $directDiscountRedeemId, $directDiscountCode, (string) $Balance_id['id'], $Balance_id['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], null, null, true);
+            $claimed = discountConsume($pdo, $directDiscountRedeemId, $directDiscountCode, (string) $Balance_id['id'], $Balance_id['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice'], null, true);
             if (!$claimed) {
                 addBalance($Balance_id['id'], $orderPrice);
                 update('service_other', 'status', 'failed', 'id', $service_order['id']);
@@ -1500,6 +1512,9 @@ function DirectPayment($order_id, $image = 'images.jpg')
         update("service_other", "output", json_encode($extend), "id", $service_order['id']);
         update("service_other", "status", "paid", "id", $service_order['id']);
         if ($directDiscountCode !== null) {
+            if (preg_match('/^rn[0-9a-f]{24}$/iD', $directDiscountCode)) {
+                discountRemoveRenewal($pdo, $directDiscountRedeemId);
+            }
             $text_report = sprintf($textbotlang['Admin']['reportgroup']['discountCodeUsedFn'], $Balance_id['username'], $Balance_id['id'], $directDiscountCode);
             if (strlen($setting['Channel_Report']) > 0) {
                 telegram('sendmessage', [
