@@ -1460,7 +1460,8 @@ function DirectPayment($order_id, $image = 'images.jpg')
         $marzban_list_get = select("marzban_panel", "*", "name_panel", $nameloc['Service_location'], "select");
         if ($codeproduct == "custom_volume") {
             $prodcut['code_product'] = "custom_volume";
-            $prodcut['name_product'] = $nameloc['name_product'];
+            $prodcut['name_product'] = $nameloc['name_product'] === $textbotlang['common']['labels']['testServiceFn']
+                ? $textbotlang['users']['customSellVolume']['title'] : $nameloc['name_product'];
             $prodcut['price_product'] = $service_order['price'];
             $prodcut['Service_time'] = $serviceParams['Service_time'];
             $prodcut['Volume_constraint'] = $serviceParams['volumebuy'];
@@ -1513,7 +1514,7 @@ function DirectPayment($order_id, $image = 'images.jpg')
         update("service_other", "output", json_encode($extend), "id", $service_order['id']);
         update("service_other", "status", "paid", "id", $service_order['id']);
         if ($directDiscountCode !== null) {
-            if (preg_match('/^rn[0-9a-f]{24}$/iD', $directDiscountCode)) {
+            if (preg_match('/^(?:rn|tr)[0-9a-f]{24}$/iD', $directDiscountCode)) {
                 discountRemoveRenewal($pdo, $directDiscountRedeemId);
             }
             $text_report = sprintf($textbotlang['Admin']['reportgroup']['discountCodeUsedFn'], $Balance_id['username'], $Balance_id['id'], $directDiscountCode);

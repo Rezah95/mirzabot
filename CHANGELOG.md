@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0-dev.3 — 2026-12-14 (prerelease)
+
+- Invite trial users to renew the same account at expiry or quota exhaustion, then daily for three days until purchase. Keep expired trials available through the offer window.
+- Administrators can send a separate one-use, expiring code for a trial-specific renewal discount or personal wallet credit in the main bot. Incentives default to off.
+- Run the normal table.php bootstrap before enabling cron. It adds trial_reminder_state, trial settings in renewal_reminder_settings and optional recipient and expiry fields in Discount. Existing gift codes retain their terms.
+
 ## 0.11.0-dev.2 — 2026-12-14 (prerelease)
 
 - Convert trial invoices to the selected plan after a successful wallet or gateway renewal.

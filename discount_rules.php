@@ -60,9 +60,16 @@ function discountCodeRow(PDO $pdo, string $code, bool $lock = false): ?array
 }
 
 // Each sender saves the invoice and the coupon together, including offers issued before this upgrade.
-function discountMatchesRenewal(PDO $pdo, array $row, string $invoiceId, string $userId): bool
+function discountMatchesRenewal(PDO $pdo, array $row, ?string $invoiceId, string $userId, string $testName = ""): bool
 {
-    if (empty($row['target_user_id']) || !preg_match('/^rn[0-9a-f]{24}$/iD', $row['codeDiscount'])) { return true; }
+    if (preg_match('/^tr[0-9a-f]{24}$/iD', $row['codeDiscount'] ?? '') && !empty($row['target_user_id'])) {
+        $trial = $pdo->prepare("SELECT 1 FROM trial_reminder_state s JOIN invoice i ON i.id_invoice = s.invoice_id
+            WHERE s.coupon_code = ? AND s.user_id = ? AND i.id_user = ? AND s.invoice_id = ?
+            AND i.name_product = ? AND i.Status = 'active'");
+        $trial->execute([$row['codeDiscount'], $userId, $userId, $invoiceId, $testName]);
+        return (bool) $trial->fetchColumn();
+    }
+    if ($invoiceId === null || empty($row['target_user_id']) || !preg_match('/^rn[0-9a-f]{24}$/iD', $row['codeDiscount'])) { return true; }
     if ($invoiceId === '' || (string) $row['target_user_id'] !== $userId) { return false; }
     $stmt = $pdo->prepare('SELECT invoice_id FROM renewal_warning_state WHERE coupon_code = ? AND user_id = ?
         UNION ALL SELECT invoice_id FROM renewal_reminder_state WHERE coupon_code = ? AND user_id = ?');
@@ -79,7 +86,7 @@ function discountRemoveRenewal(PDO $pdo, ?string $redeemId = null): void
             : 'd.usedDiscount > 0 AND EXISTS (SELECT 1 FROM Giftcodeconsumed g
                 WHERE g.redeem_id = ? AND g.code = d.codeDiscount AND g.id_user = d.target_user_id)';
         $stmt = $pdo->prepare("DELETE d FROM DiscountSell d WHERE d.target_user_id IS NOT NULL
-            AND d.type = 'extend' AND d.codeDiscount REGEXP '^rn[0-9a-f]{24}$' AND $where");
+            AND d.type = 'extend' AND d.codeDiscount REGEXP '^(rn|tr)[0-9a-f]{24}$' AND $where");
         $stmt->execute($redeemId === null ? [] : [$redeemId]);
         if ($stmt->rowCount() && function_exists('clearSelectCache')) { clearSelectCache('DiscountSell'); }
     } catch (Throwable $e) {
@@ -90,7 +97,7 @@ function discountRemoveRenewal(PDO $pdo, ?string $redeemId = null): void
 function discountIsEligible(PDO $pdo, array $row, string $userId, string $agent, string $panelCode, string $productCode, string $purpose, string $testName, ?string $invoiceId = null): bool
 {
     if (!in_array($purpose, ['buy', 'extend'], true)
-        || ($purpose === 'extend' && $invoiceId !== null && !discountMatchesRenewal($pdo, $row, $invoiceId, $userId))
+        || ($purpose === 'extend' && !discountMatchesRenewal($pdo, $row, $invoiceId, $userId, $testName))
         || !in_array($row['agent'], ['allusers', $agent], true)
         || !in_array($row['code_panel'], ['/all', $panelCode], true)
         || !in_array($row['code_product'], ['all', $productCode], true)
@@ -151,7 +158,7 @@ function discountConsume(PDO $pdo, string $redeemId, string $code, string $userI
         if ($existingRow) {
             $matches = $allowExisting && $existingRow['code'] === $row['codeDiscount']
                 && (string) $existingRow['id_user'] === $userId
-                && ($purpose !== 'extend' || discountMatchesRenewal($pdo, $row, (string) $invoiceId, $userId));
+                && ($purpose !== 'extend' || discountMatchesRenewal($pdo, $row, (string) $invoiceId, $userId, $testName));
             $pdo->commit();
             return $matches;
         }
@@ -298,7 +305,10 @@ function discountRedeemGift(PDO $pdo, string $code, string $userId): ?int
         $stmt = $pdo->prepare('SELECT * FROM Discount WHERE code = ? FOR UPDATE');
         $stmt->execute([$code]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows) !== 1 || (int) $rows[0]['limitused'] >= (int) $rows[0]['limituse']) {
+        if (count($rows) !== 1
+            || (isset($rows[0]['target_user_id']) && (string) $rows[0]['target_user_id'] !== $userId)
+            || (isset($rows[0]['expires_at']) && (int) $rows[0]['expires_at'] <= time())
+            || (int) $rows[0]['limitused'] >= (int) $rows[0]['limituse']) {
             $pdo->rollBack();
             return null;
         }

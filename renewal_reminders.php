@@ -12,7 +12,13 @@ function renewalReminderValidate(array $settings): void
             throw new InvalidArgumentException('Invalid reminder setting: ' . $key);
         }
     }
-    foreach (['warning_enabled' => [0, 1], 'warning_days' => [0, 365], 'warning_gb' => [0, 100000],
+    foreach (['trial_enabled' => [0, 1],
+        'trial_mode' => [0, 2],
+        'trial_send' => [1, 4],
+        'trial_percent' => [1, 100],
+        'trial_credit' => [1, 100000000],
+        'trial_days' => [1, 365],
+        'warning_enabled' => [0, 1], 'warning_days' => [0, 365], 'warning_gb' => [0, 100000],
         'warning_percent' => [1, 100], 'warning_valid_days' => [1, 365]] as $key => [$min, $max]) {
         if (!array_key_exists($key, $settings)) { continue; } // Legacy settings before migration.
         $value = filter_var($settings[$key], FILTER_VALIDATE_INT);
@@ -42,7 +48,8 @@ function renewalReminderSettings(PDO $pdo): array
 function renewalReminderSave(PDO $pdo, array $changes, ?int $now = null): void
 {
     $allowed = ['enabled', 'include_existing', 'interval_days', 'max_sends', 'message_template', 'discount_send',
-        'discount_mode', 'discount_value', 'discount_valid_days', 'warning_enabled', 'warning_days', 'warning_gb', 'warning_percent', 'warning_valid_days'];
+        'discount_mode', 'discount_value', 'discount_valid_days', 'warning_enabled', 'warning_days', 'warning_gb', 'warning_percent', 'warning_valid_days',
+        'trial_enabled', 'trial_mode', 'trial_send', 'trial_percent', 'trial_credit', 'trial_days'];
     if (!$changes || array_diff(array_keys($changes), $allowed)) {
         throw new InvalidArgumentException('Unknown reminder setting');
     }

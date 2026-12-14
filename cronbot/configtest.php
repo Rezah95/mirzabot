@@ -5,29 +5,34 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../botapi.php';
 require_once __DIR__ . '/../panels.php';
 require_once __DIR__ . '/../function.php';
-$ManagePanel = new ManagePanel();
-$textbotlang = languagechange();
-        $stmt = $pdo->prepare("SELECT * FROM invoice WHERE status != 'disabled' AND name_product = :mp1 ORDER BY RAND() LIMIT 15");
-        $stmt->execute([':mp1' => $textbotlang['common']['labels']['testServiceName']]);
-        while ($result = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        $resultt  = trim($result['username']);
-        $marzban_list_get = select("marzban_panel","*","name_panel",$result['Service_location'],"select");
-        if($marzban_list_get == false)continue;
-        $user = select("user","*","id",$result['id_user'],"select");
-        $get_username_Check = $ManagePanel->DataUser($result['Service_location'],$result['username']);
-    if (!in_array($get_username_Check['status'],['active','on_hold',"Unsuccessful","disabled"])) {
-            $ManagePanel->RemoveUser($result['Service_location'],$resultt);
-        update("invoice","status","disabled","username",$resultt);
-        if(intval($user['status_cron']) != 0){
-         $Response = json_encode([
-        'inline_keyboard' => [
-            [
-                ['text' => $textbotlang['keyboard']['buyService'], 'callback_data' => 'buy'],
-            ],
-        ]
-    ]);
-        $textexpire = str_replace('{username}', $resultt, $textbotlang['textbot']['testExpired']);
-        sendmessage($result['id_user'], $textexpire, $Response, 'HTML');
+require_once __DIR__ . '/../trial_reminders.php';
+
+$panel = new ManagePanel();
+$lang = languagechange(dirname(__DIR__));
+trialReminderRun($pdo, $lang['common']['labels']['testServiceName'],
+    static function (array $invoice) use ($panel): ?array {
+        $location = $invoice['Service_location'];
+        $settings = select('marzban_panel', '*', 'name_panel', $location, 'select');
+        if (!$settings || $settings['status'] === 'disabled') { return null; }
+        $data = $panel->DataUser($location, $invoice['username']);
+        if (!is_array($data)) { return null; }
+        $data['extendable'] = $settings['status_extend'] !== 'off_extend'
+            && !in_array($settings['type'], ['ibsng', 'mikrotik'], true);
+        return $data;
+    },
+    static function (array $invoice, ?string $message, bool $invite) use ($lang): array {
+        $keyboard = null;
+        if ($invite) {
+            $button = ['text' => 'آره می‌خوام خرید کنم', 'callback_data' => 'offerextend_' . $invoice['id_invoice']];
+            $keyboard = json_encode(['inline_keyboard' => [[$button]]]);
+        } elseif ($message === null) {
+            $message = str_replace('{username}', htmlspecialchars($invoice['username']), $lang['textbot']['testExpired']);
+            $keyboard = json_encode(['inline_keyboard' => [[['text' => $lang['keyboard']['buyService'], 'callback_data' => 'buy']]]]);
         }
+        return sendmessage($invoice['id_user'], $message, $keyboard, 'HTML', $invoice['bottype'] ?: null);
+    },
+    static function (array $invoice) use ($panel): bool {
+        $result = $panel->RemoveUser($invoice['Service_location'], $invoice['username']);
+        return ($result['status'] ?? '') === 'successful';
     }
-}
+);

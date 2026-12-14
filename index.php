@@ -1839,12 +1839,15 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $custompricevalue = $eextraprice[$user['agent']];
     $eextraprice = json_decode($marzban_list_get['pricecustomtime'], true);
     $customtimevalueprice = $eextraprice[$user['agent']];
-    if ($nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnVolume'] || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnService']) {
+    $customTrial = ($userdate['code_product'] ?? '') === 'customvolume'
+        && $nameloc['name_product'] === $textbotlang['common']['labels']['testServiceName'];
+    if ($customTrial || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnVolume'] || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnService']) {
         $info_product['code_product'] = "pre";
-        $info_product['name_product'] = $nameloc['name_product'];
+        $info_product['name_product'] = $customTrial ? $textbotlang['users']['customSellVolume']['title'] : $nameloc['name_product'];
         $info_product['price_product'] = ($userdate['data_limit'] * $custompricevalue) + ($userdate['time'] * $customtimevalueprice);
         $info_product['Service_time'] = $userdate['time'];
         $info_product['Volume_constraint'] = $userdate['data_limit'];
+        $info_product['note'] = '';
     } else {
         $stmt = $pdo->prepare("SELECT * FROM product WHERE code_product = :code_product AND (Location = :Location or Location = '/all') LIMIT 1");
         $stmt->bindParam(':code_product', $userdate['code_product'], PDO::PARAM_STR);
@@ -1889,13 +1892,15 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $eextraprice = json_decode($marzban_list_get['pricecustomtime'], true);
     $customtimevalueprice = $eextraprice[$user['agent']];
     $randomString = bin2hex(random_bytes(2));
-    if ($nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnVolume'] || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnService']) {
+    $customTrial = ($userdata['code_product'] ?? '') === 'customvolume'
+        && $nameloc['name_product'] === $textbotlang['common']['labels']['testServiceName'];
+    if ($customTrial || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnVolume'] || $nameloc['name_product'] == $textbotlang['users']['customSellVolume']['btnService']) {
         $prodcut['code_product'] = "custom_volume";
-        $prodcut['name_product'] = $nameloc['name_product'];
+        $prodcut['name_product'] = $customTrial ? $textbotlang['users']['customSellVolume']['title'] : $nameloc['name_product'];
         $prodcut['price_product'] = ($userdata['data_limit'] * $custompricevalue) + ($userdata['time'] * $customtimevalueprice);
         $prodcut['Service_time'] = $userdata['time'];
         $prodcut['Volume_constraint'] = $userdata['data_limit'];
-        $prodcut['inbounds'] = $marzban_list_get['inboundid'];
+        $prodcut['inbounds'] = $marzban_list_get['inboundid'] ?? null;
     } else {
         $stmt = $pdo->prepare("SELECT * FROM product WHERE (Location = :service_location OR Location = '/all') AND agent = :agent AND code_product = :code_product AND one_buy_status = '0'");
         $stmt->execute([
@@ -1905,11 +1910,11 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         ]);
         $prodcut = $stmt->fetch(PDO::FETCH_ASSOC);
     }
-    $pricelastextend = $prodcut['price_product'];
     if ($prodcut == false || !in_array($nameloc['Status'], ['active', 'end_of_time', 'end_of_volume', 'sendedwarn', 'send_on_hold'])) {
         sendmessage($from_id, $textbotlang['users']['extend']['error'], null, 'HTML');
         return;
     }
+    $pricelastextend = $prodcut['price_product'];
     if ($datain == "confirmserdiscount") {
         $discountRow = discountPreview($pdo, (string) ($partsdic[1] ?? ''), (string) $from_id, $user['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice']);
         $discountedPrice = $discountRow ? discountPrice($discountRow, (float) $prodcut['price_product']) : null;

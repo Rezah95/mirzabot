@@ -1868,6 +1868,10 @@ $output
         }
         return;
     }
+    if ($nameloc['name_product'] === 'سرویس تست') {
+        $stmt = $pdo->prepare("UPDATE invoice SET name_product = ?, price_product = ? WHERE id_invoice = ? AND id_user = ?");
+        $stmt->execute([$datafactor['name_product'], $datafactor['price_product'], $nameloc['id_invoice'], $from_id]);
+    }
     $stmt = $pdo->prepare("INSERT IGNORE INTO service_other (id_user, username,value,type,time,price,output) VALUES (?, ?, ?, ?,?,?,?)");
     $dateacc = date('Y/m/d H:i:s');
     $value = $datafactor['Volume_constraint'] . "_" . $datafactor['Service_time'];
