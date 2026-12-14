@@ -57,6 +57,13 @@ Time: {time}',
                         'refunded' => 'Refunded to wallet',
                 ],
         ],
+        'startReminders' => [
+                'message' => '👋 Ready to try our service? Choose an option below to get started. Contact support if you need help choosing a plan.',
+                'test' => '🧪 Get a trial',
+                'buy' => '🛍 Buy a plan',
+                'enable' => 'Enable 3-day welcome reminder',
+                'disable' => 'Disable 3-day welcome reminder',
+        ],
         'trialReminders' => [
                 'entry' => '🧪 Trial purchase invitations',
                 'expired' => '👋 Your trial for {username} has ended.
@@ -4383,6 +4390,7 @@ We hope you had a good experience with the ease and speed of your service. If yo
                 'bottextPageLede' => 'Edit every bot text; changed texts are saved in lang/override',
                 'bottextLangLabel' => 'Language',
                 'bottextGroups' => [
+                        'startReminders' => 'Three-day welcome reminder',
                         'trialReminders' => 'Trial purchase invitations',
                         'renewalOffers' => 'Renewal offers',
                         'bottext' => 'In-bot text editor',

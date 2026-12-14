@@ -57,6 +57,13 @@ return [
                         'refunded' => '已退回钱包',
                 ],
         ],
+        'startReminders' => [
+                'message' => '👋 想体验我们的服务吗？请选择下方选项。如需帮助选择套餐，请联系客服。',
+                'test' => '🧪 免费试用',
+                'buy' => '🛍 购买套餐',
+                'enable' => '开启启动三天后的提醒',
+                'disable' => '关闭启动三天后的提醒',
+        ],
         'trialReminders' => [
                 'entry' => '🧪 试用结束后的购买邀请',
                 'expired' => '👋 账号 {username} 的试用期已结束。
@@ -4380,6 +4387,7 @@ f,n.n2',
                 'bottextPageLede' => '编辑所有机器人文本；修改后的文本保存在 lang/override',
                 'bottextLangLabel' => '语言',
                 'bottextGroups' => [
+                        'startReminders' => '启动三天后的邀请',
                         'trialReminders' => '试用结束后的购买邀请',
                         'renewalOffers' => '续费优惠',
                         'bottext' => '机器人内文本编辑器',

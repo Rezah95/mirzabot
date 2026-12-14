@@ -194,6 +194,14 @@ if ($from_id != 0) {
     $stmt->execute();
     if ($stmt->rowCount() > 0) {
         clearSelectCache('user');
+        if ($Chat_type === 'private' && preg_match('~^/start(?:@\w+)?(?:\s|$)~', $text)) {
+            require_once __DIR__ . '/start_reminders.php';
+            try {
+                startReminderSchedule($pdo, (string) $from_id, $date);
+            } catch (Throwable $e) {
+                error_log('Start reminder scheduling failed: ' . get_class($e));
+            }
+        }
     }
 }
 $user = select("user", "*", "id", $from_id, "select");

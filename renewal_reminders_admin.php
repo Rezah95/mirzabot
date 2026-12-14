@@ -25,6 +25,8 @@ function renewalReminderMenu(PDO $pdo): array
     $t = $textbotlang['renewalOffers'];
     $text = strtr($t['hub'], ['{before}' => !empty($s['warning_enabled']) ? $t['on'] : $t['off'], '{after}' => $s['enabled'] ? $t['on'] : $t['off']]) . "\n\n" . $text;
     $keyboard = ['inline_keyboard' => [
+        [['text' => $textbotlang['startReminders'][empty($s['start_enabled']) ? 'enable' : 'disable'],
+            'callback_data' => 'renewal_start_' . (int) empty($s['start_enabled'])]],
         [['text' => $textbotlang['trialReminders']['entry'], 'callback_data' => 'renewal_trial']],
         [['text' => $textbotlang['renewalOffers']['open'], 'callback_data' => 'renewal_offer_menu']],
         [['text' => (int) $s['enabled'] ? $t['after_disable'] : $t['after_enable'], 'callback_data' => 'renewal_enabled_' . ((int) $s['enabled'] ? '0' : '1')]],
@@ -81,7 +83,9 @@ function renewalReminderAdminHandle(string $datain, string $text, array $user): 
     try {
         $trial = $datain === 'renewal_trial' || str_starts_with($datain, 'renewal_trial_')
             || ($isInput && str_starts_with($user['step'], 'renewal_input_trial_'));
-        if (preg_match('/^renewal_trial_(enabled|mode)_([012])$/D', $datain, $match)) {
+        if (preg_match('/^renewal_start_([01])$/D', $datain, $match)) {
+            renewalReminderSave($pdo, ['start_enabled' => (int) $match[1]]);
+        } elseif (preg_match('/^renewal_trial_(enabled|mode)_([012])$/D', $datain, $match)) {
             renewalReminderSave($pdo, ['trial_' . $match[1] => (int) $match[2]]);
         } elseif (preg_match('/^renewal_enabled_([01])$/', $datain, $match)) {
             renewalReminderSave($pdo, ['enabled' => (int) $match[1]]);

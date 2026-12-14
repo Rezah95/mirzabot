@@ -17,6 +17,7 @@ return [
         warning_gb INT NOT NULL DEFAULT 5,
         warning_percent INT NOT NULL DEFAULT 10,
         warning_valid_days INT NOT NULL DEFAULT 7,
+        start_enabled INT NOT NULL DEFAULT 1,
         trial_enabled INT NOT NULL DEFAULT 1,
         trial_mode INT NOT NULL DEFAULT 0,
         trial_send INT NOT NULL DEFAULT 3,
@@ -26,6 +27,7 @@ return [
         discount_valid_days INT NOT NULL DEFAULT 7
         SQL,
     'columns' => [
+        ['start_enabled', null, 'INT NOT NULL DEFAULT 1'],
         ['trial_enabled', null, 'INT NOT NULL DEFAULT 1'],
         ['trial_mode', null, 'INT NOT NULL DEFAULT 0'],
         ['trial_send', null, 'INT NOT NULL DEFAULT 3'],

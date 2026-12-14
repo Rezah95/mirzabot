@@ -41,3 +41,19 @@ trialReminderRun($pdo, $lang['common']['labels']['testServiceName'],
         return languagechange(dirname(__DIR__), $user['lang'] ?? 'fa')['trialReminders'];
     }
 );
+
+require_once __DIR__ . '/../start_reminders.php';
+try {
+    $settings = select('setting', '*', null, null, 'select');
+    if (!$settings || $settings['Bot_Status'] === 'botstatusoff') { return; }
+    startReminderRun($pdo,
+        check_active_btn($settings['keyboardmain'], 'text_usertest')
+            && select('marzban_panel', '*', 'TestAccount', 'ONTestAccount', 'count') > 0,
+        check_active_btn($settings['keyboardmain'], 'text_sell'),
+        static fn($lang) => languagechange(dirname(__DIR__), $lang)['startReminders'],
+        static fn($id, $text, $keyboard) => sendmessage($id, htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $keyboard, 'HTML'),
+        time()
+    );
+} catch (Throwable $e) {
+    error_log('Start reminder cron failed: ' . get_class($e));
+}

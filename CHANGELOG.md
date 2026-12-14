@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0-dev.5 — 2026-12-14 (prerelease)
+
+- Invite new main-bot users once 72 hours after a private first /start if they have neither tried nor purchased a service. Includes localized trial and purchase buttons, a separate admin toggle (on by default) and a web-editable message.
+- Run `table.php` to add `start_reminder_state` and `renewal_reminder_settings.start_enabled`. The existing configtest job handles delivery. No historical backfill or breaking changes.
+
 ## 0.11.0-dev.4 — 2026-12-14 (prerelease)
 
 - Localize trial invitations, purchase buttons, separate coupon messages and trial admin settings in Persian, English, Russian and Chinese. Edit the new trial group in the web text editor. No additional schema changes.
