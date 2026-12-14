@@ -222,14 +222,6 @@ function panel_panel_edit(array $data, string $method): void
         sendJsonResponse(false, "panel not found", [], 200);
     }
 
-    // Renaming a panel has to follow the invoices that point at it by name.
-    if (isset($data['name']) && $panel['name_panel'] != $data['name']) {
-        if (select("marzban_panel", "*", "name_panel", $data['name'], "count") != 0) {
-            sendJsonResponse(false, "panel name exits", [], 200);
-        }
-        update("invoice", "Service_location", $data['name'], "Service_location", $panel['name_panel']);
-    }
-
     // The panel/panels responses redact these, so a client that round-trips a
     // record sends them back empty; ignore blanks instead of wiping the
     // credentials the bot needs to reach the panel.
@@ -283,16 +275,47 @@ function panel_panel_edit(array $data, string $method): void
         foreach ($panelData as $column => $value) {
             $setParts[] = "{$column} = :{$column}";
         }
+        $pdo->beginTransaction();
+        if (isset($panelData['name_panel'])) {
+            $name = $panelData['name_panel'];
+            $current = $pdo->prepare("SELECT name_panel FROM marzban_panel WHERE id = ? FOR UPDATE");
+            $current->execute([$data['id']]);
+            $panel = $current->fetch(PDO::FETCH_ASSOC);
+            if (!$panel) {
+                $pdo->rollBack();
+                sendJsonResponse(false, "panel not found", [], 200);
+            }
+            $oldName = $panel['name_panel'];
+            if ($oldName !== $name) {
+                $existing = $pdo->prepare("SELECT id FROM marzban_panel WHERE name_panel = ? AND id <> ? FOR UPDATE");
+                $existing->execute([$name, $data['id']]);
+                if ($existing->fetchColumn() !== false) {
+                    $pdo->rollBack();
+                    sendJsonResponse(false, "panel name exits", [], 200);
+                }
+                $pdo->prepare("UPDATE invoice SET Service_location = ? WHERE Service_location = ?")->execute([$name, $oldName]);
+                $pdo->prepare("UPDATE product SET Location = ? WHERE Location = ?")->execute([$name, $oldName]);
+            }
+        }
         $stmt = $pdo->prepare("UPDATE marzban_panel SET " . implode(", ", $setParts) . " WHERE id = :id");
         foreach ($panelData as $column => $value) {
             $stmt->bindValue(":{$column}", $value);
         }
         $stmt->bindValue(":id", $data['id'], PDO::PARAM_INT);
         $stmt->execute();
+        $pdo->commit();
+        clearSelectCache('marzban_panel');
+        if (isset($oldName) && $oldName !== $name) {
+            clearSelectCache('invoice');
+            clearSelectCache('product');
+        }
 
         sendJsonResponse(true, "panel updated successfully", [], 200);
 
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         error_log("Error in panel_edit: " . $e->getMessage());
         sendJsonResponse(false, "An error occurred while editing panel");
     }

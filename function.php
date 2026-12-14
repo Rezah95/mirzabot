@@ -1469,10 +1469,6 @@ function DirectPayment($order_id, $image = 'images.jpg')
             $stmt->execute([':mp2' => $nameloc['Service_location'], ':mp3' => $Balance_id['agent'], ':mp4' => $codeproduct]);
             $prodcut = $stmt->fetch(PDO::FETCH_ASSOC);
         }
-        if ($nameloc['name_product'] == $textbotlang['common']['labels']['testServiceFn']) {
-            update("invoice", "name_product", $prodcut['name_product'], "id_invoice", $nameloc['id_invoice']);
-            update("invoice", "price_product", $prodcut['price_product'], "id_invoice", $nameloc['id_invoice']);
-        }
         if ($directDiscountCode !== null) {
             $claimed = discountConsume($pdo, $directDiscountRedeemId, $directDiscountCode, (string) $Balance_id['id'], $Balance_id['agent'], $marzban_list_get['code_panel'], $prodcut['code_product'], 'extend', $textbotlang['common']['labels']['testServiceName'], (string) $nameloc['id_invoice'], null, true);
             if (!$claimed) {
@@ -1509,6 +1505,11 @@ function DirectPayment($order_id, $image = 'images.jpg')
             return false;
         }
 
+        if ($nameloc['name_product'] == $textbotlang['common']['labels']['testServiceFn']) {
+            $stmt = $pdo->prepare("UPDATE invoice SET name_product = ?, price_product = ? WHERE id_invoice = ?");
+            $stmt->execute([$prodcut['name_product'], $prodcut['price_product'], $nameloc['id_invoice']]);
+            clearSelectCache('invoice');
+        }
         update("service_other", "output", json_encode($extend), "id", $service_order['id']);
         update("service_other", "status", "paid", "id", $service_order['id']);
         if ($directDiscountCode !== null) {

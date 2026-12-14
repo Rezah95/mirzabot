@@ -72,7 +72,7 @@ class XuiSinglePanelDriver extends BasePanelDriver
                 'msg' => json_encode($user_data)
             );
         }
-        $user_data = json_decode($user_data['body'], true);
+        $user_data = json_decode((string) ($user_data['body'] ?? ''), true);
 
         if (!is_array($user_data)) {
             return array(
@@ -80,10 +80,13 @@ class XuiSinglePanelDriver extends BasePanelDriver
                 'msg' => 'object invalid'
             );
         }
-        if (empty($user_data['obj'])) {
+        if (!isset($user_data['obj']['client']['expiryTime']) || ($user_data['success'] ?? null) === false) {
+            $message = trim((string) ($user_data['msg'] ?? ''));
+            $notFound = in_array(strtolower(rtrim($message, '.')), ['user not found', 'client not found'], true)
+                || (!empty($user_data['success']) && array_key_exists('obj', $user_data) && empty($user_data['obj']));
             return array(
                 'status' => 'Unsuccessful',
-                'msg' => "User not found"
+                'msg' => $notFound ? 'User not found' : ($message !== '' ? $message : 'Invalid client response')
             );
         }
         $user_data = $user_data['obj'];

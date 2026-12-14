@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0-dev.2 — 2026-12-14 (prerelease)
+
+- Convert trial invoices to the selected plan after a successful wallet or gateway renewal.
+- Distinguish x-ui lookup errors from missing clients and encode usernames in x-ui request paths.
+- Rename the panel, its invoices and products atomically when editing a panel through the API.
+- Fix auto-confirmation for receipt delays of an hour or longer. Eligible waiting receipts are processed within one hour after the configured delay.
+- Fix purchase back buttons and show general categories when selecting a renewal plan. Category and plan buttons carry the invoice ID, and uncategorized plans remain available.
+- The five fixes require no additional schema migration.
+
 ## 0.11.0-dev.1 — 2026-12-14 (prerelease)
 
 - Breaking change for automatic renewal offers. Existing and new coupons require the original user and invoice for time, volume and post-expiry reminders. Manual discounts retain their rules.

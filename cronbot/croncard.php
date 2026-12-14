@@ -27,12 +27,11 @@ $timecheck = $setting['timeauto_not_verify'] * 60;
 $stmt = $pdo->prepare("SELECT * FROM Payment_report WHERE payment_Status = 'waiting' AND (Payment_Method = 'cart to cart' OR Payment_Method = 'arze digital offline') AND bottype IS NULL");
 $stmt->execute();
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    if ($row['at_updated'] == null)
+    $receiptTime = strtotime((string) $row['at_updated']);
+    if ($receiptTime === false)
         continue;
-    $since_start = time() - strtotime($row['at_updated']);
-    if ($since_start >= 3600)
-        continue;
-    if ($since_start <= $timecheck)
+    $since_start = time() - $receiptTime;
+    if ($since_start >= $timecheck + 3600 || $since_start <= $timecheck)
         continue;
     $Payment_report = $row;
     if (in_array($Payment_report['id_user'], $list_Exceptions))

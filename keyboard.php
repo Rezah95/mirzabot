@@ -1433,6 +1433,69 @@ function KeyboardProduct($location, $query, $pricediscount, $datakeyboard, $stat
     ];
     return json_encode($product);
 }
+function renewalCategoryKeyboard(array $invoice, array $user, ?string $duration = null, int $categoryId = 0): string
+{
+    global $pdo, $textbotlang;
+    $location = $invoice['Service_location'];
+    $invoiceId = $invoice['id_invoice'];
+    $prefix = "renewcat_{$invoiceId}_" . ($duration ?? 'all') . '_';
+    $sql = "SELECT * FROM product WHERE (Location = ? OR Location = '/all') AND agent = ? AND one_buy_status = '0'";
+    $params = [$location, $user['agent']];
+    if ($duration !== null) {
+        $sql .= ' AND Service_time = ?';
+        $params[] = $duration;
+    }
+    $stmt = $pdo->prepare($sql . ' ORDER BY display_order, id');
+    $stmt->execute($params);
+
+    $categories = [];
+    foreach ($pdo->query('SELECT id, remark FROM category ORDER BY display_order, id')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $key = mb_strtolower(trim($row['remark']), 'UTF-8');
+        $categories[$key] ??= $row;
+    }
+    $showPrice = (select('shopSetting', '*', 'Namevalue', 'statusshowprice', 'select')['value'] ?? null) !== 'offshowprice';
+    $visibleCategories = [];
+    $plans = [];
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $hidden = json_decode((string) $row['hide_panel'], true);
+        if (is_array($hidden) && in_array($location, $hidden, true)) {
+            continue;
+        }
+        $key = mb_strtolower(trim((string) $row['category']), 'UTF-8');
+        $category = $categories[$key] ?? null;
+        if ($categoryId === 0 && $category !== null) {
+            $visibleCategories[$key] = true;
+            continue;
+        }
+        if ((int) ($category['id'] ?? 0) !== $categoryId) {
+            continue;
+        }
+        $label = $row['name_product'];
+        if ($showPrice) {
+            $discount = $user['pricediscount'] ?? 0;
+            $price = $row['price_product'];
+            if (intval($discount) !== 0) {
+                $price -= $price * $discount / 100;
+            }
+            $label .= ' - ' . number_format($price) . $textbotlang['common']['labels']['tomanUnit'];
+        }
+        $plans[] = [['text' => $label, 'callback_data' => "serviceextendselect_{$row['code_product']}:{$invoiceId}"]];
+    }
+    $buttons = [];
+    foreach (array_intersect_key($categories, $visibleCategories) as $category) {
+        $buttons[] = [['text' => $category['remark'], 'callback_data' => $prefix . $category['id']]];
+    }
+    $buttons = array_merge($buttons, $plans);
+    if ($categoryId === 0) {
+        $buttons[] = [['text' => $textbotlang['keyboard']['renewCurrentPlan'], 'callback_data' => "serviceextendselect_current:{$invoiceId}"]];
+    }
+    $buttons[] = [[
+        'text' => $textbotlang['keyboard']['backToPreviousMenu'],
+        'callback_data' => $categoryId !== 0 ? $prefix . '0' : ($duration !== null ? "extend_{$invoiceId}" : "product_{$invoiceId}"),
+    ]];
+    return json_encode(['inline_keyboard' => $buttons]);
+}
+
 function KeyboardCategory($location, $agent, $backuser = "backuser")
 {
     global $pdo, $textbotlang;
