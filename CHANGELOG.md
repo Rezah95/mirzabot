@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0-dev.6 — 2026-12-14 (prerelease)
+
+- Restore trial account details, connection links and renewal guidance in the main bot when an incomplete saved caption replaces the default. Preserve complete templates and panel delivery settings. Keep individual configs out of subscription QR codes. No database migration or breaking changes.
+
 ## 0.11.0-dev.5 — 2026-12-14 (prerelease)
 
 - Invite new main-bot users once 72 hours after a private first /start if they have neither tried nor purchased a service. Includes localized trial and purchase buttons, a separate admin toggle (on by default) and a web-editable message.

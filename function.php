@@ -2648,6 +2648,38 @@ function isBase64($string)
     }
     return false;
 }
+function trialServiceCaption(array $texts, string $lang, array $panel, array $account, string $links): string
+{
+    $template = (string) ($texts['textbot']['afterText'] ?? '');
+    if ($panel['type'] === 'WGDashboard') {
+        $template = $texts['users']['sell']['created'];
+    } elseif (in_array($panel['type'], ['ibsng', 'mikrotik'], true)) {
+        $template = $texts['textbot']['afterPayIbsng'];
+    } else {
+        // A saved announcement can replace the whole trial template, leaving only the QR.
+        $required = ['{username}', '{name_service}', '{location}', '{day}', '{volume}'];
+        if (array_filter($required, static fn($key) => !str_contains($template, $key))
+            || !preg_match('/\{(?:config|links2?)\}/', $template)) {
+            $lang = in_array($lang, ['fa', 'en', 'ru', 'zh'], true) ? $lang : 'fa';
+            $template = (require __DIR__ . "/lang/$lang.php")['textbot']['afterText'];
+        }
+    }
+
+    $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $links = $escape($links);
+    return strtr($template, [
+        '{username}' => $escape($account['username']),
+        '{name_service}' => $escape($texts['common']['labels']['test']),
+        '{location}' => $escape($panel['name_panel']),
+        '{day}' => $escape($panel['time_usertest']),
+        '{volume}' => $escape($panel['val_usertest']),
+        '{config}' => $links === '' ? '' : '<code>' . str_replace("\n", "</code>\n<code>", $links) . '</code>',
+        '{links}' => $links,
+        '{links2}' => $links,
+        '{password}' => in_array($panel['type'], ['ibsng', 'mikrotik'], true) ? $escape($account['subscription_url']) : '',
+    ]);
+}
+
 function sendMessageService($panel_info, $config, $sub_link, $username_service, $reply_markup, $caption, $invoice_id, $user_id = null, $image = 'images.jpg', $wireguard = [])
 {
     global $setting, $from_id, $textbotlang;

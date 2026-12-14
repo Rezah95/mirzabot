@@ -3777,7 +3777,8 @@ f,n.n2',
 
 连接链接：
 {config}
-🧑‍🦯 您可以通过按下方按钮并选择您的操作系统来获取连接方法',
+
+您可以在“我的服务”中查看试用配置并续订此账户。',
                 'agentPanel' => '👨‍💻 代理面板',
                 'agentRequestDesc' => '📌 请发送您的说明以提交代理申请。',
                 'aqayePardakht' => '🔵 Aghaye Pardakht 网关',

@@ -3259,13 +3259,11 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         update("user", "limit_usertest", $userlimit['limit_usertest'], "id", $from_id);
         return;
     }
-    $output_config_link = "";
-    $config = "";
-    $output_config_link = $marzban_list_get['sublink'] == "onsublink" ? $dataoutput['subscription_url'] : "";
-    if ($marzban_list_get['config'] == "onconfig" && is_array($dataoutput['configs'])) {
-        for ($i = 0; $i < count($dataoutput['configs']); ++$i) {
-            $output_config_link .= "\n" . $dataoutput['configs'][$i];
-        }
+    $subscription = $marzban_list_get['sublink'] === 'onsublink' ? (string) ($dataoutput['subscription_url'] ?? '') : '';
+    $configs = is_array($dataoutput['configs'] ?? null) ? $dataoutput['configs'] : [];
+    $links = $subscription;
+    if ($marzban_list_get['config'] === 'onconfig' && $configs) {
+        $links = trim($links . "\n" . implode("\n", $configs));
     }
 
     $usertestinfo = json_encode([
@@ -3275,23 +3273,12 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             ]
         ]
     ]);
-    if ($marzban_list_get['type'] == "WGDashboard") {
-        $textbotlang['textbot']['afterText'] = $textbotlang['users']['sell']['created'];
-    }
-    $textbotlang['textbot']['afterText'] = $marzban_list_get['type'] == "ibsng" || $marzban_list_get['type'] == "mikrotik" ? $textbotlang['textbot']['afterPayIbsng'] : $textbotlang['textbot']['afterText'];
-    $textcreatuser = str_replace('{username}', $dataoutput['username'], $textbotlang['textbot']['afterText']);
-    $textcreatuser = str_replace('{name_service}', $textbotlang['common']['labels']['test'], $textcreatuser);
-    $textcreatuser = str_replace('{location}', $marzban_list_get['name_panel'], $textcreatuser);
-    $textcreatuser = str_replace('{day}', $marzban_list_get['time_usertest'], $textcreatuser);
-    $textcreatuser = str_replace('{volume}', $marzban_list_get['val_usertest'], $textcreatuser);
-    $textcreatuser = str_replace('{config}', "<code>{$output_config_link}</code>", $textcreatuser);
-    $textcreatuser = str_replace('{links}', $config, $textcreatuser);
-    $textcreatuser = str_replace('{links2}', $output_config_link, $textcreatuser);
-    if ($marzban_list_get['type'] == "ibsng" || $marzban_list_get['type'] == "mikrotik") {
-        $textcreatuser = str_replace('{password}', $dataoutput['subscription_url'], $textcreatuser);
+    $textcreatuser = trialServiceCaption($textbotlang, $user['lang'] ?? 'fa', $marzban_list_get, $dataoutput, $links);
+    if (in_array($marzban_list_get['type'], ['ibsng', 'mikrotik'], true)) {
         update("invoice", "user_info", $dataoutput['subscription_url'], "id_invoice", $randomString);
     }
-    sendMessageService($marzban_list_get, $dataoutput['configs'], $output_config_link, $dataoutput['username'], $usertestinfo, $textcreatuser, $randomString, wireguard: $dataoutput['wireguard'] ?? []);
+    $payload = $marzban_list_get['type'] === 'WGDashboard' || $subscription === '' ? $links : $subscription;
+    sendMessageService($marzban_list_get, $configs, $payload, $dataoutput['username'], $usertestinfo, $textcreatuser, $randomString, wireguard: $dataoutput['wireguard'] ?? []);
     sendmessage($from_id, $textbotlang['users']['selectoption'], $keyboard, 'HTML');
     step('home', $from_id);
     if (in_array(usernameMethodKey($marzban_list_get['MethodUsername']), ['customTextSequential', 'usernameSequential', 'numericIdSequential', 'agentCustomTextSequential'], true)) {

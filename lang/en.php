@@ -3779,7 +3779,8 @@ Connection link:
 
 Connection link:
 {config}
-🧑‍🦯 You can get the connection method by pressing the button below and selecting your operating system',
+
+Open My Services to access your trial configuration and renew this account.',
                 'agentPanel' => '👨‍💻 Agency panel',
                 'agentRequestDesc' => '📌 Send your description to submit an agency request.',
                 'aqayePardakht' => '🔵 Aghaye Pardakht gateway',
