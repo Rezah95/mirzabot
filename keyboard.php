@@ -223,6 +223,7 @@ $tronadoManage = json_encode(['inline_keyboard' => [
 $tetraminatorManage = json_encode(['inline_keyboard' => [
     [['text' => '🔑 کلید API', 'callback_data' => 'tmset_key']],
     [['text' => '🌐 آدرس API', 'callback_data' => 'tmset_base']],
+    [['text' => 'حداقل مبلغ', 'callback_data' => 'tmset_min'], ['text' => 'حداکثر مبلغ', 'callback_data' => 'tmset_max']],
     [['text' => $textbotlang['keyboard']['backToGateways'], 'callback_data' => 'paygwlist']],
 ]], JSON_UNESCAPED_UNICODE);
 $uniquepayManage = json_encode(['inline_keyboard' => [
@@ -401,9 +402,6 @@ if (intval($paymentsstartelegram) == 1) {
         ['text' => $textbotlang['textbot']['starTelegram'], 'callback_data' => "startelegrams"]
     ];
 }
-/* TETRA_KB_START */
-/*if (function_exists('tetra_setting') && tetra_setting('tetraminatorstatus','offtetraminator') == "ontetraminator") { $step_payment['inline_keyboard'][] = [['text' => tetra_setting('tetraminator_label','درگاه پرداخت ریالی'), 'callback_data' => "tetraminatorpay"]]; }*/
-/* TETRA_KB_END */
 $step_payment['inline_keyboard'][] = [
     ['text' => $textbotlang['keyboard']['closeList'], 'callback_data' => "colselist"]
 ];

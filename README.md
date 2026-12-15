@@ -500,7 +500,13 @@ Missing/invalid baselines and partial payments enter `review` and generate a loc
 The exact 23 PaymentIds confirmed manually compensated by the administrator are excluded from automatic delivery in both callback and cron paths. Replayed callbacks are acknowledged without another credit. This release does not alter historical wallet balances or replay old orders. No schema migration is required; the existing callback unique key preserves the baseline. Deploy and check a new real pending → confirmed payment before treating local tests as live verification.
 
 
-## نسخهٔ آزمایشی 0.11.1-dev.1
+## نسخهٔ آزمایشی 0.12.0-dev.1
+
+در بخش مالی مدیریت، تنظیمات درگاه تترامیناتور را باز کنید. آدرس پیش‌فرض `https://api.tetraminator.com/v1` است. حداقل و حداکثر را به تومان وارد کنید. مقادیر پیش‌فرض ۵۰٬۰۰۰ و ۱۰٬۰۰۰٬۰۰۰ تومان هستند. اگر قبلاً مبالغی خارج از این بازه ذخیره کرده‌اید، پیش از انتشار آن‌ها را بررسی کنید. درگاه اکنون همان بازهٔ ذخیره‌شده را اعمال می‌کند.
+
+این نسخه تغییرات [نصاب تترامیناتور](https://api.tetraminator.com/installer.sh) را با ساختار پرداخت این پروژه ادغام کرده است. اجرای مجدد نصاب عمومی روی ربات می‌تواند بررسی امضا و مبلغ را بازنویسی کند. برای آزمون محلی بدون پرداخت واقعی از `php tests/tetraminator_gateway_test.php` استفاده کنید.
+
+### اصلاح کیبورد از 0.11.1-dev.1
 
 اگر پس از فعال کردن منوی شیشه‌ای دکمه‌های قدیمی پایین چت مانده‌اند، در گفت‌وگوی خصوصی `/start` بفرستید. برای کاربران عادی، پیام خوش‌آمد کیبورد قبلی را حذف می‌کند و پیام بعدی منوی شیشه‌ای فعلی را نشان می‌دهد. کیبورد معمولی و دکمه‌های مدیریت مدیر، فروشنده و پشتیبان تغییری نمی‌کنند.
 

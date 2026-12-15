@@ -1,7 +1,7 @@
 <?php
 
 ini_set('error_log', 'error_log');
-foreach (['config.php','botapi.php','Marzban.php','function.php','panels.php','keyboard.php','jdf.php','text.php'] as $tmf) {
+foreach (['config.php','botapi.php','vendor/autoload.php','Marzban.php','function.php','panels.php','keyboard.php','jdf.php','text.php'] as $tmf) {
     if (file_exists(__DIR__ . '/../' . $tmf)) require_once __DIR__ . '/../' . $tmf;
 }
 require_once __DIR__ . '/tetraminator_lib.php';
@@ -14,7 +14,7 @@ if ($order_id === '' || $token === '') {
     http_response_code(400); echo 'Bad Request'; exit; 
 }
 
-$apikey = tetra_setting('tetraminator_apikey', '');
+$apikey = trim((string) tetra_setting('tetraminator_apikey', ''));
 if ($apikey === '' || $apikey === '0') {
     http_response_code(503); echo 'Gateway is not configured'; exit;
 }
@@ -49,7 +49,8 @@ if (empty($inquiry['paid'])) {
     http_response_code(402); echo 'Payment is not confirmed'; exit;
 }
 $paidAmount = $inquiry['data']['amount'] ?? null;
-if (!is_scalar($paidAmount) || !ctype_digit((string) $paidAmount)
+if ((!is_string($paidAmount) && !is_int($paidAmount) && !is_float($paidAmount)) || !ctype_digit((string) $paidAmount)
+    || (int) $paidAmount <= 0
     || (int) $paidAmount !== (int) $Payment_report['price']) {
     error_log('Tetraminator amount mismatch for ' . $order_id);
     reportEventQueue('payment_mismatch', ['gateway' => 'Tetraminator', 'order' => $order_id, 'user' => $Payment_report['id_user'], 'reason' => 'invoice_mismatch'], $order_id);
@@ -59,7 +60,7 @@ if (!is_scalar($paidAmount) || !ctype_digit((string) $paidAmount)
 if (claimPaymentPaid($order_id)) {
     if (function_exists('languagechange')) { $textbotlang = languagechange(); }
     try {
-        $delivered = DirectPayment($order_id, '../images.jpg');
+        $delivered = DirectPayment($order_id, __DIR__ . '/../images.jpg');
     } catch (Throwable $deliveryError) {
         markPaymentFulfillment($order_id, 'failed');
         error_log('Tetraminator delivery failed for ' . $order_id . ': ' . $deliveryError->getMessage());
@@ -72,9 +73,15 @@ if (claimPaymentPaid($order_id)) {
         $setting = select("setting", "*");
         if (!empty($setting['Channel_Report'])) {
             $u = select("user", "*", "id", $Payment_report['id_user'], "select");
-            $txt = "💎 <b>پرداخت موفق تترامیناتور</b>\n👤 کاربر: " . ($u['username'] ?? $Payment_report['id_user']) .
+            $txt = "💎 <b>پرداخت موفق تترامیناتور</b>\n👤 کاربر: " . htmlspecialchars((string) ($u['username'] ?? $Payment_report['id_user'])) .
                    "\n💰 مبلغ: " . number_format((int)$Payment_report['price']) . " تومان\n🆔 سفارش: " . $order_id;
-            telegram('sendmessage', ['chat_id' => $setting['Channel_Report'], 'text' => $txt, 'parse_mode' => 'HTML']);
+            $txt .= "\nشناسه پرداخت: " . htmlspecialchars($payId);
+            $payload = ['chat_id' => $setting['Channel_Report'], 'text' => $txt, 'parse_mode' => 'HTML'];
+            $thread = select('topicid', 'idreport', 'report', 'paymentreport', 'select')['idreport'] ?? null;
+            if ($thread) {
+                $payload['message_thread_id'] = $thread;
+            }
+            telegram('sendmessage', $payload);
         }
     }
 }

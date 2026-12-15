@@ -5171,40 +5171,58 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     updatePaymentMessageId($paymentMessage, $orderId);
 /* TETRA_PAY_START */
 } elseif ($datain == "tetraminatorpay") {
-    if (!function_exists('createPayTetraminator')) { sendmessage($from_id, "درگاه در دسترس نیست.", null, 'HTML'); return; }
-    $mainbalance = max(50000, (int) tetra_setting('tetraminator_min', '50000'));
-    $maxbalance  = min(10000000, (int) tetra_setting('tetraminator_max', '10000000'));
-    if ($user['Processing_value'] < $mainbalance || $user['Processing_value'] > $maxbalance) {
-        $msgErr = isset($textbotlang['extracted']['index_php']['depositAmountRange']) ? strtr($textbotlang['extracted']['index_php']['depositAmountRange'], ['{mainbalance}' => number_format($mainbalance), '{maxbalance}' => number_format($maxbalance)]) : "مبلغ باید بین ".number_format($mainbalance)." و ".number_format($maxbalance)." تومان باشد.";
-        sendmessage($from_id, $msgErr, null, 'HTML'); return;
-    }
-    deletemessage($from_id, $message_id);
-    sendmessage($from_id, (isset($textbotlang['users']['Balance']['linkpayments']) ? $textbotlang['users']['Balance']['linkpayments'] : "در حال انتقال به درگاه پرداخت..."), $keyboard, 'HTML');
-
-    $randomString = bin2hex(random_bytes(5));
-    $tm_res = createPayTetraminator($user['Processing_value'], $randomString);
-    if (empty($tm_res['success']) || empty($tm_res['data']['payment_url']) || empty($tm_res['data']['pay_id'])) {
-        sendmessage($from_id, (isset($textbotlang['users']['Balance']['errorLinkPayment']) ? $textbotlang['users']['Balance']['errorLinkPayment'] : "خطا در ایجاد فاکتور."), $keyboard, 'HTML');
-        step('home', $from_id);
-        if (!empty($setting['Channel_Report'])) { telegram('sendmessage', ['chat_id' => $setting['Channel_Report'], 'text' => "🔴 <b>Tetraminator Error:</b>\n<code>" . print_r($tm_res['detail'] ?? $tm_res, true) . "</code>", 'parse_mode' => "HTML"]); }
+    if (!function_exists('createPayTetraminator')) {
+        sendmessage($from_id, "درگاه در دسترس نیست.", null, 'HTML');
         return;
     }
+    if (tetra_setting('tetraminatorstatus','offtetraminator') != 'ontetraminator') {
+        sendmessage($from_id, "درگاه تترامیناتور غیرفعال است.", null, 'HTML');
+        return;
+    }
+    $mainbalance = max(1, (int) tetra_setting('tetraminator_min', '50000'));
+    $maxbalance  = (int) tetra_setting('tetraminator_max', '10000000');
+    if ($user['Processing_value'] < $mainbalance || $user['Processing_value'] > $maxbalance) {
+        $msgErr = strtr($textbotlang['users']['Balance']['depositRange'], [
+            '{mainbalance}' => number_format($mainbalance), '{maxbalance}' => number_format($maxbalance)
+        ]);
+        sendmessage($from_id, $msgErr, null, 'HTML');
+        return;
+    }
+    deletemessage($from_id, $message_id);
+    sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
 
-    $invoice = "{$user['Processing_value_tow']}|{$user['Processing_value_one']}";
-    $dateacc = date('Y/m/d H:i:s');
-    $u_val = (int)$user['Processing_value'];
-    $u_status = "Unpaid";
-    $u_method = "Tetraminator";
+    try {
+        $randomString = bin2hex(random_bytes(5));
+        $tm_res = createPayTetraminator($user['Processing_value'], $randomString);
+        if (empty($tm_res['success']) || empty($tm_res['data']['payment_url']) || empty($tm_res['data']['pay_id'])) {
+            throw new RuntimeException('Invoice creation failed');
+        }
 
-    $stmt = $pdo->prepare("INSERT INTO Payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,dec_not_confirmed) VALUES (?,?,?,?,?,?,?,?)");
-    $stmt->execute([$from_id, $randomString, $dateacc, $u_val, $u_status, $u_method, $invoice, $tm_res['data']['pay_id']]);
-    linkPaymentToOrder($randomString, $user);
+        $invoice = "{$user['Processing_value_tow']}|{$user['Processing_value_one']}";
+        $dateacc = date('Y/m/d H:i:s');
+        $payId = $tm_res['data']['pay_id'];
+        $stmt = $pdo->prepare("INSERT INTO Payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,dec_not_confirmed) VALUES (?,?,?,?,?,?,?,?)");
+        $stmt->execute([$from_id, $randomString, $dateacc, (int) $user['Processing_value'], "Unpaid", "Tetraminator", $invoice, $payId]);
+        linkPaymentToOrder($randomString, $user);
 
-    $paymentkeyboard = json_encode(['inline_keyboard' => [[['text' => '💳 پرداخت فاکتور', 'url' => $tm_res['data']['payment_url']]]]]);
-    $price_format = number_format($user['Processing_value'], 0);
-    $textnowpayments = "✅ <b>فاکتور پرداخت ایجاد شد</b>\n\n🔢 شماره فاکتور: <code>$randomString</code>\n💰 مبلغ: <b>$price_format تومان</b>\n\nجهت پرداخت روی دکمه‌ی زیر بزنید 👇🏻";
-    $message_id = sendmessage($from_id, $textnowpayments, $paymentkeyboard, 'HTML');
-    updatePaymentMessageId($message_id, $randomString);
+        $payBtn = $textbotlang['users']['Balance']['payments'] ?? 'پرداخت فاکتور';
+        $paymentkeyboard = json_encode(['inline_keyboard' => [[['text' => $payBtn, 'url' => $tm_res['data']['payment_url']]]]]);
+        $price_format = number_format($user['Processing_value'], 0);
+        $textnowpayments = sprintf($textbotlang['users']['Balance']['invoiceCreated'], $randomString, $price_format);
+        $message_id = sendmessage($from_id, $textnowpayments, $paymentkeyboard, 'HTML');
+        updatePaymentMessageId($message_id, $randomString);
+    } catch (Throwable $e) {
+        sendmessage($from_id, $textbotlang['users']['Balance']['errorLinkPayment'], $keyboard, 'HTML');
+        step('home', $from_id);
+        error_log('Tetraminator invoice creation failed: ' . get_class($e));
+        if (!empty($setting['Channel_Report'])) {
+            telegram('sendmessage', [
+                'chat_id' => $setting['Channel_Report'],
+                'text' => 'خطا در ساخت فاکتور تترامیناتور برای کاربر ' . $from_id,
+            ]);
+        }
+        return;
+    }
 /* TETRA_PAY_END */
 /* UNIQUEPAY_PAY_START */
 } elseif ($datain == "uniquepay") {

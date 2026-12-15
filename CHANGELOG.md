@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0-dev.1 — 2026-12-15 (prerelease)
+
+- Update Tetraminator from the provider installer. Accept four checkout URL fields, reject disabled checkout and send the payment ID to the configured payments topic. Keep signed callbacks, order matching, amount checks and fulfillment tracking.
+- Administrators can edit minimum and maximum amounts in toman. Review saved limits outside the former 50,000–10,000,000 range before deployment. No schema migration or API break. Includes the inline menu fix from 0.11.1-dev.1.
+
 ## 0.11.1-dev.1 — 2026-12-15 (prerelease)
 
 - Clear stale reply buttons when a user opens the inline main menu with `/start` in a private chat. The welcome message clears the previous keyboard and a second message shows the current buttons. Administrators, sellers and support staff retain their management keyboards. No breaking changes or migration required.

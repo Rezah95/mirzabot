@@ -63,6 +63,7 @@ $backmenu_register([
 ], $CartManage);
 $backmenu_register(["getidExceptio", "getidExceptioremove"], $Exception_auto_cart_keyboard);
 $backmenu_register(["apiternado", "getcashiranpay2", "getfeeiranpay2", "getmaaxiranpay2", "getmainiranpay2", "helpiranpay2"], $trnado);
+$backmenu_register(["tmsetkey", "tmsetbase", "tmsetmin", "tmsetmax"], $tetraminatorManage);
 $backmenu_register(["tronado_input_api_key", "tronado_input_wallet_address", "tronado_input_ipn_signing_key", "tronado_input_min", "tronado_input_max", "tronado_input_cashback"], $tronadoManage);
 $backmenu_register(["merchant_zarinpal", "getcashzarinpal", "getmaaxzarinpal", "getmainaqzarinpal", "helpzarinpal"], $keyboardzarinpal);
 $backmenu_register(["merchant_id_aqayepardakht", "getcashahaypar", "getmaaxaqayepardakht", "getmainaqayepardakht", "helpaqayepardakht"], $aqayepardakht);
@@ -5876,7 +5877,13 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
     sendmessage($from_id, "💎 <b>شارژ کیف پول با تترامیناتور</b>\nمبلغ موردنظر را به «تومان» وارد کنید:", null, 'HTML');
 } elseif ($user['step'] == "tmamount") {
     $amount = (int) preg_replace('/\D/', '', $text);
-    $min = max(50000, (int) tetra_setting('tetraminator_min','50000')); $max = min(10000000, (int) tetra_setting('tetraminator_max','10000000'));
+    if (tetra_setting('tetraminatorstatus') !== 'ontetraminator') {
+        step('home', $from_id);
+        sendmessage($from_id, 'درگاه تترامیناتور غیرفعال است.', null, 'HTML');
+        return;
+    }
+    $min = max(1, (int) tetra_setting('tetraminator_min', '50000'));
+    $max = (int) tetra_setting('tetraminator_max', '10000000');
     if ($amount < $min || $amount > $max) { sendmessage($from_id, "مبلغ باید بین ".number_format($min)." و ".number_format($max)." تومان باشد.", null, 'HTML'); return; }
     step('home', $from_id);
     $tm_order = tetraminatorCreateOrder($from_id, $amount);
@@ -5885,19 +5892,54 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
         update('Payment_report', 'dec_not_confirmed', $tm_res['data']['pay_id'], 'id_order', $tm_order);
         $tm_kb = json_encode(['inline_keyboard'=>[[['text'=>'💳 پرداخت فاکتور','url'=>$tm_res['data']['payment_url']]]]]);
         sendmessage($from_id, "✅ <b>فاکتور پرداخت ایجاد شد</b>\n\n💰 مبلغ: <b>".number_format($amount)." تومان</b>\n\n🕊 پس از پرداخت حساب شما خودکار شارژ می‌شود.", $tm_kb, 'HTML');
-    } else { update('Payment_report', 'payment_Status', 'reject', 'id_order', $tm_order); sendmessage($from_id, "❌ ".($tm_res['detail'] ?? 'خطا در ساخت فاکتور'), null, 'HTML'); }
+    } else { update('Payment_report', 'payment_Status', 'reject', 'id_order', $tm_order); sendmessage($from_id, $textbotlang['users']['Balance']['errorLinkPayment'], null, 'HTML'); }
 } elseif ($datain == "tmtoggle" && $adminrulecheck['rule'] == "administrator") {
     $cur = tetra_setting('tetraminatorstatus','offtetraminator'); $new = $cur=='ontetraminator'?'offtetraminator':'ontetraminator';
     update("PaySetting","ValuePay",$new,"NamePay","tetraminatorstatus");
     sendmessage($from_id, "وضعیت درگاه تترامیناتور: ".($new=='ontetraminator'?"فعال ✅":"غیرفعال 🔴"), null, 'HTML');
 } elseif ($datain == "tmsettings" && $adminrulecheck['rule'] == "administrator") {
-    $tm_cfg = "💎 <b>تنظیمات درگاه تترامیناتور</b>\n──────────\nوضعیت: ".(tetra_setting('tetraminatorstatus')=='ontetraminator'?"فعال ✅":"غیرفعال 🔴")."\nآدرس: <code>".tetra_setting('tetraminator_baseurl')."</code>\nکلید API: <code>".substr(tetra_setting('tetraminator_apikey'),0,10)."...</code>\nحداقل/حداکثر: ".number_format((int)tetra_setting('tetraminator_min'))." / ".number_format((int)tetra_setting('tetraminator_max'));
-    $tm_kb = json_encode(['inline_keyboard'=>[[['text'=>'تغییر وضعیت','callback_data'=>'tmtoggle']],[['text'=>'ویرایش کلید API','callback_data'=>'tmset_key'],['text'=>'ویرایش آدرس','callback_data'=>'tmset_base']],]]);
-    sendmessage($from_id, $tm_cfg, $tm_kb, 'HTML');
-} elseif ($datain == "tmset_key" && $adminrulecheck['rule'] == "administrator") { step('tmsetkey', $from_id); sendmessage($from_id, "کلید API جدید تترامیناتور را ارسال کنید:", null, 'HTML');
-} elseif ($user['step'] == "tmsetkey" && $adminrulecheck['rule'] == "administrator") { update("PaySetting","ValuePay",trim($text),"NamePay","tetraminator_apikey"); step('home',$from_id); sendmessage($from_id, "کلید API ذخیره شد ✅", null, 'HTML');
-} elseif ($datain == "tmset_base" && $adminrulecheck['rule'] == "administrator") { step('tmsetbase', $from_id); sendmessage($from_id, "آدرس پایه‌ی API را ارسال کنید:", null, 'HTML');
-} elseif ($user['step'] == "tmsetbase" && $adminrulecheck['rule'] == "administrator") { update("PaySetting","ValuePay",rtrim(trim($text),'/'),"NamePay","tetraminator_baseurl"); step('home',$from_id); sendmessage($from_id, "آدرس شد ✅", null, 'HTML');
+    $tm_cfg = "💎 <b>تنظیمات درگاه تترامیناتور</b>\n──────────\nوضعیت: ".(tetra_setting('tetraminatorstatus')=='ontetraminator'?"فعال ✅":"غیرفعال 🔴")."\nآدرس: <code>".htmlspecialchars(tetra_setting('tetraminator_baseurl'))."</code>\nکلید API: <code>".(in_array(tetra_setting('tetraminator_apikey'), ['', '0'], true) ? 'تنظیم نشده' : 'تنظیم شده')."</code>\nحداقل/حداکثر: ".number_format((int)tetra_setting('tetraminator_min'))." / ".number_format((int)tetra_setting('tetraminator_max'));
+    $tm_kb = json_decode($tetraminatorManage, true);
+    array_unshift($tm_kb['inline_keyboard'], [['text' => 'تغییر وضعیت', 'callback_data' => 'tmtoggle']]);
+    sendmessage($from_id, $tm_cfg, json_encode($tm_kb), 'HTML');
+} elseif ($adminrulecheck['rule'] === 'administrator' && in_array($datain, ['tmset_key', 'tmset_base', 'tmset_min', 'tmset_max'], true)) {
+    $prompts = [
+        'tmset_key' => 'کلید API جدید تترامیناتور را ارسال کنید.',
+        'tmset_base' => 'آدرس پایهٔ API را ارسال کنید. نمونه https://api.tetraminator.com/v1',
+        'tmset_min' => 'حداقل مبلغ را به تومان وارد کنید.',
+        'tmset_max' => 'حداکثر مبلغ را به تومان وارد کنید.',
+    ];
+    step(str_replace('_', '', $datain), $from_id);
+    sendmessage($from_id, $prompts[$datain], $backadmin, 'HTML');
+} elseif ($adminrulecheck['rule'] === 'administrator' && $datain === '' && in_array($user['step'], ['tmsetkey', 'tmsetbase', 'tmsetmin', 'tmsetmax'], true)) {
+    $field = ['tmsetkey' => 'apikey', 'tmsetbase' => 'baseurl', 'tmsetmin' => 'min', 'tmsetmax' => 'max'][$user['step']];
+    $value = trim($text);
+    if ($field === 'min' || $field === 'max') {
+        $limit = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $min = $field === 'min' ? $limit : (int) tetra_setting('tetraminator_min', '50000');
+        $max = $field === 'max' ? $limit : (int) tetra_setting('tetraminator_max', '10000000');
+        if (!$limit || $min > $max) {
+            sendmessage($from_id, 'مبلغ باید عدد صحیح مثبت باشد و حداقل از حداکثر بیشتر نباشد.', $backadmin, 'HTML');
+            return;
+        }
+    } elseif ($field === 'baseurl') {
+        $value = preg_replace('~/(?:mirza/)?invoice/create$~', '', rtrim($value, '/'));
+        if (!str_contains($value, '://')) $value = 'https://' . $value;
+        $botHost = parse_url('https://' . preg_replace('~^https?://~i', '', $domainhosts), PHP_URL_HOST);
+        if (!filter_var($value, FILTER_VALIDATE_URL) || parse_url($value, PHP_URL_SCHEME) !== 'https'
+            || strcasecmp((string) parse_url($value, PHP_URL_HOST), (string) $botHost) === 0
+            || strpbrk($value, '?#@') !== false) {
+            sendmessage($from_id, 'آدرس HTTPS درگاه را وارد کنید. آدرس ربات قابل استفاده نیست.', $backadmin, 'HTML');
+            return;
+        }
+        if (!str_ends_with($value, '/v1')) $value .= '/v1';
+    } elseif ($value === '' || preg_match('/[\r\n]/', $value)) {
+        sendmessage($from_id, 'کلید API معتبر وارد کنید.', $backadmin, 'HTML');
+        return;
+    }
+    update('PaySetting', 'ValuePay', $value, 'NamePay', 'tetraminator_' . $field);
+    step('home', $from_id);
+    sendmessage($from_id, 'تنظیمات تترامیناتور ذخیره شد ✅', $tetraminatorManage, 'HTML');
 /* TETRA_HANDLERS_END */
 /* UNIQUEPAY_HANDLERS_START */
 } elseif ($datain == "uptoggle" && $adminrulecheck['rule'] == "administrator") {
