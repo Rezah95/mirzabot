@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — 2026-12-15
+
+- Update Tetraminator checkout to support four payment link fields, check gateway availability and include the payment ID in the configured report topic. Preserve signed callbacks, amount checks and duplicate payment protection.
+- Add administrator controls for minimum and maximum amounts in toman. Review saved limits outside the previous 50,000–10,000,000 range before deployment.
+- Clear stale reply keyboards on private `/start` when the inline menu is enabled. Keep the management keyboards for administrators, sellers and support staff.
+- No breaking changes or database migration from 0.11.0.
+
 ## 0.12.0-dev.1 — 2026-12-15 (prerelease)
 
 - Update Tetraminator from the provider installer. Accept four checkout URL fields, reject disabled checkout and send the payment ID to the configured payments topic. Keep signed callbacks, order matching, amount checks and fulfillment tracking.
