@@ -72,7 +72,8 @@ if (!empty($keyboardRows)) {
     $keyboardRows = array_values($keyboardRows);
 }
 
-if ($setting['inlinebtnmain'] == "oninline" && !empty($keyboardRows)) {
+$inlineMainKeyboard = $setting['inlinebtnmain'] == "oninline" && !empty($keyboardRows);
+if ($inlineMainKeyboard) {
     $trace_keyboard = $keyboardRows;
     foreach ($trace_keyboard as $key => $callback_set) {
         foreach ($callback_set as $keyboard_key => $keyboard) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1-dev.1 — 2026-12-15 (prerelease)
+
+- Clear stale reply buttons when a user opens the inline main menu with `/start` in a private chat. The welcome message clears the previous keyboard and a second message shows the current buttons. Administrators, sellers and support staff retain their management keyboards. No breaking changes or migration required.
+
 ## 0.11.0 — 2026-12-14
 
 - **Breaking change** Automatic renewal coupons, including existing codes, require the original user and invoice. Manual discounts retain their rules. Renewal preserves the offer message and records the selected service and coupon for direct payment.

@@ -500,6 +500,12 @@ Missing/invalid baselines and partial payments enter `review` and generate a loc
 The exact 23 PaymentIds confirmed manually compensated by the administrator are excluded from automatic delivery in both callback and cron paths. Replayed callbacks are acknowledged without another credit. This release does not alter historical wallet balances or replay old orders. No schema migration is required; the existing callback unique key preserves the baseline. Deploy and check a new real pending → confirmed payment before treating local tests as live verification.
 
 
+## نسخهٔ آزمایشی 0.11.1-dev.1
+
+اگر پس از فعال کردن منوی شیشه‌ای دکمه‌های قدیمی پایین چت مانده‌اند، در گفت‌وگوی خصوصی `/start` بفرستید. برای کاربران عادی، پیام خوش‌آمد کیبورد قبلی را حذف می‌کند و پیام بعدی منوی شیشه‌ای فعلی را نشان می‌دهد. کیبورد معمولی و دکمه‌های مدیریت مدیر، فروشنده و پشتیبان تغییری نمی‌کنند.
+
+این اصلاح روی `dev` است و به تغییر پایگاه داده نیاز ندارد. نسخهٔ پایدار روی `master` تا تأیید انتشار همان `0.11.0` است.
+
 ## نسخهٔ پایدار 0.11.0
 
 این نسخه بر پایهٔ `v0.11.0-dev.6` است. پیش از اجرای کرون‌ها، `table.php` را برای به‌روزرسانی پایگاه داده اجرا کنید. کدهای خودکار تمدید فقط برای کاربر و سرویس اولیه معتبرند.

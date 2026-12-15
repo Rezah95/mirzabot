@@ -473,7 +473,14 @@ if ($user['joinchannel'] != "active") {
     }
 }
 if ($text == "/start" || $datain == "start" || $text == "start") {
-    sendmessage($from_id, $textbotlang['users']['text_start'], $keyboard, "html");
+    $welcome = $textbotlang['users']['text_start'];
+    // Telegram needs separate messages for removal and inline buttons. Staff use a reply keyboard.
+    if ($inlineMainKeyboard && $Chat_type === 'private' && !in_array($from_id, $admin_ids)) {
+        sendmessage($from_id, $welcome, json_encode(['remove_keyboard' => true]), 'html');
+        sendmessage($from_id, $textbotlang['users']['selectoption'], $keyboard, 'html');
+    } else {
+        sendmessage($from_id, $welcome, $keyboard, 'html');
+    }
     update("user", "Processing_value", "0", "id", $from_id);
     update("user", "Processing_value_one", "0", "id", $from_id);
     update("user", "Processing_value_tow", "0", "id", $from_id);
